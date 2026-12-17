@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="space-y-4 pb-6 animate-page-in">
 
     <!-- HEADER -->
@@ -21,9 +21,9 @@
         </svg>
       </div>
       <div class="flex-1">
-        <p class="text-[11px] font-black" style="color: #92660C;">Pendaftaran Disekat</p>
+        <p class="text-[11px] font-black" style="color: #92660C;">Yuran Tahunan Belum Selesai</p>
         <p class="text-[10px] font-medium mt-0.5 leading-relaxed" style="color: rgba(146,102,12,0.8);">
-          Jelaskan yuran tahunan dahulu sebelum mendaftar mana-mana acara.
+          Sesetengah acara memerlukan yuran tahunan dijelaskan. Semak syarat acara sebelum mendaftar.
         </p>
         <button @click="$router.push('/dashboard/yuran')"
           class="mt-1.5 text-[10px] font-black uppercase tracking-wide" style="color: #92660C; text-decoration: underline; text-underline-offset: 2px;">
@@ -45,6 +45,9 @@
     </div>
 
     <!-- EMPTY -->
+    <div v-else-if="ralatSenarai" role="alert" class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
+      <p>{{ ralatSenarai }}</p><button @click="fetchAcara" class="mt-3 font-bold underline">Cuba muat semula</button>
+    </div>
     <div v-else-if="senaraiAcara.length === 0"
       class="rounded-[20px] p-10 flex flex-col items-center text-center gap-3"
       style="background: white; border: 1px solid #F1F5F9;">
@@ -118,7 +121,7 @@
             <span v-if="acara.jenis_acara"
               class="text-[8px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full"
               :class="warnaJenis(acara.jenis_acara)">
-              {{ acara.jenis_acara }}
+              {{ labelKategoriAcara(acara) }}
             </span>
             <span v-if="acara.kategori_jantina && acara.kategori_jantina !== 'Semua'"
               :class="['text-[8px] font-black px-2.5 py-1 rounded-full border',
@@ -172,10 +175,10 @@
             </button>
 
             <div @click.stop>
-              <button v-if="acara.sudah_daftar" @click="batalDaftar(acara)" :disabled="aksiLoading"
+              <button v-if="acara.sudah_daftar" @click="bukaDaftar(acara)" :disabled="aksiLoading"
                 class="text-[10px] font-black uppercase tracking-wide px-3.5 py-2 rounded-xl transition-all active:scale-95 disabled:opacity-50"
-                style="background: rgba(239,68,68,0.08); color: #dc2626; border: 1px solid rgba(239,68,68,0.15);">
-                Batal Daftar
+                style="background: #ECFDF5; color: #166534; border: 1px solid #A7F3D0;">
+                Pendaftaran Saya
               </button>
               <span v-else-if="acara.acara_penuh"
                 class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wide px-4 py-2 rounded-xl"
@@ -190,10 +193,10 @@
                 style="background: rgba(107,114,128,0.06); color: #6b7280; border: 1px solid rgba(107,114,128,0.15);">
                 {{ acara.kategori_jantina === 'Lelaki' ? '♂ Lelaki Sahaja' : '♀ Perempuan Sahaja' }}
               </span>
-              <button v-else @click="bukaDaftar(acara)" :disabled="!isPaid"
+              <button v-else @click="bukaDaftar(acara)" :disabled="!layakYuran(acara) || acara.pendaftaran_ditutup"
                 class="text-[10px] font-black uppercase tracking-wide px-4 py-2 rounded-xl transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                 style="background: #081C15; color: #95D5B2;">
-                {{ isPaid ? 'Sertai' : 'Yuran Perlu' }}
+                {{ acara.pendaftaran_ditutup ? 'Pendaftaran Tutup' : layakYuran(acara) ? 'Sertai' : 'Yuran Perlu' }}
               </button>
             </div>
           </div>
@@ -296,7 +299,7 @@
                   <span v-if="acaraTerpilih.jenis_acara"
                     class="text-[8px] font-black uppercase tracking-wider px-3 py-1.5 rounded-full"
                     :class="warnaJenis(acaraTerpilih.jenis_acara)">
-                    {{ acaraTerpilih.jenis_acara }}
+                    {{ labelKategoriAcara(acaraTerpilih) }}
                   </span>
                   <span class="inline-flex items-center gap-1 text-[8px] font-black uppercase tracking-wider px-3 py-1.5 rounded-full"
                     style="background: #081C15; color: #95D5B2;">
@@ -364,6 +367,19 @@
               </div>
 
               <!-- Registration status -->
+              <section class="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 space-y-3 text-sm text-gray-700">
+                <p class="font-black text-emerald-900">{{ acaraTerpilih.kaedah_bayaran === 'PERCUMA' ? 'Penyertaan percuma' : `${wangAcara(acaraTerpilih.harga_seorang)} setiap peserta` }}</p>
+                <p v-if="acaraTerpilih.kaedah_bayaran !== 'PERCUMA'" class="text-xs">{{ acaraTerpilih.kaedah_bayaran === 'TOYYIBPAY_FPX' ? 'Bayar melalui FPX ToyyibPay' : 'Bayar QR dan hantar resit untuk semakan' }}</p>
+                <p v-if="acaraTerpilih.tarikh_tamat" class="text-xs">Acara hingga {{ formatTarikh(acaraTerpilih.tarikh_tamat) }}</p>
+                <p v-if="acaraTerpilih.pakej_peserta" class="whitespace-pre-line">{{ acaraTerpilih.pakej_peserta }}</p>
+                <button type="button" @click="acaraAktiviti = acaraTerpilih" class="w-full rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold py-3 mb-3">Lihat aktiviti &amp; permainan</button>
+                <ol v-if="safeParseJSON(acaraTerpilih.senarai_aktiviti).length" class="list-decimal pl-5 space-y-1"><li v-for="aktiviti in safeParseJSON(acaraTerpilih.senarai_aktiviti)" :key="aktiviti">{{ aktiviti }}</li></ol>
+                <p class="text-xs">{{ Number(acaraTerpilih.wajib_yuran_tahunan) ? 'Pendaftar utama wajib menjelaskan yuran tahunan.' : 'Yuran tahunan tidak diwajibkan untuk acara ini.' }}</p>
+                <p v-if="acaraTerpilih.nama_urusetia" class="font-bold">Urusetia: {{ acaraTerpilih.nama_urusetia }}</p>
+                <a v-if="acaraTerpilih.emel_urusetia" :href="`mailto:${acaraTerpilih.emel_urusetia}`" class="block text-xs text-emerald-800 underline">{{ acaraTerpilih.emel_urusetia }}</a>
+                <a v-if="acaraTerpilih.no_tel_urusetia" :href="`tel:${acaraTerpilih.no_tel_urusetia}`" class="block text-xs text-emerald-800 underline">{{ acaraTerpilih.no_tel_urusetia }}</a>
+              </section>
+
               <div v-if="acaraTerpilih.sudah_daftar"
                 class="rounded-[18px] p-4"
                 style="background: rgba(82,183,136,0.07); border: 1px solid rgba(82,183,136,0.16);">
@@ -399,11 +415,11 @@
 
           <!-- Action footer -->
           <div class="shrink-0 px-4 pb-8 pt-3 bg-white" style="border-top: 1px solid #F1F5F9;">
-            <button v-if="acaraTerpilih.sudah_daftar" @click="batalDaftar(acaraTerpilih)" :disabled="aksiLoading"
+            <button v-if="acaraTerpilih.sudah_daftar" @click="bukaDaftar(acaraTerpilih)" :disabled="aksiLoading"
               class="w-full py-3.5 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50"
               style="background: rgba(239,68,68,0.08); color: #dc2626; border: 1px solid rgba(239,68,68,0.15);">
               <span v-if="aksiLoading" class="w-4 h-4 rounded-full border-2 border-red-300 border-t-transparent animate-spin"></span>
-              {{ aksiLoading ? 'Memproses...' : 'Batalkan Pendaftaran' }}
+              {{ aksiLoading ? 'Memproses...' : 'Pendaftaran Saya' }}
             </button>
             <div v-else-if="acaraTerpilih.acara_penuh"
               class="w-full py-3.5 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2"
@@ -418,13 +434,13 @@
               style="background: rgba(107,114,128,0.06); color: #6b7280; border: 1px solid rgba(107,114,128,0.15);">
               Terhad — {{ acaraTerpilih.kategori_jantina === 'Lelaki' ? '♂ Lelaki Sahaja' : '♀ Perempuan Sahaja' }}
             </div>
-            <button v-else @click="bukaDaftar(acaraTerpilih)" :disabled="!isPaid"
+            <button v-else @click="bukaDaftar(acaraTerpilih)" :disabled="!layakYuran(acaraTerpilih) || acaraTerpilih.pendaftaran_ditutup"
               class="w-full py-3.5 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed"
               style="background: #081C15; color: #95D5B2;">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
               </svg>
-              {{ isPaid ? 'Daftar Sekarang' : 'Jelaskan Yuran Dahulu' }}
+              {{ acaraTerpilih.pendaftaran_ditutup ? 'Pendaftaran Ditutup' : layakYuran(acaraTerpilih) ? 'Daftar Sekarang' : 'Jelaskan Yuran Dahulu' }}
             </button>
           </div>
 
@@ -435,48 +451,7 @@
     <!-- ═══════════════════════════
          MODAL GOOGLE FORM
          ═══════════════════════════ -->
-    <Teleport to="body">
-      <Transition name="modal">
-        <div v-if="modalGoogleForm.show"
-          class="fixed inset-0 z-99999 flex items-end justify-center"
-          style="background: rgba(8,28,21,0.72); backdrop-filter: blur(8px);">
-          <div class="bg-white w-full max-w-md pb-8"
-            style="border-radius: 28px 28px 0 0; box-shadow: 0 -12px 48px rgba(0,0,0,0.15);">
-            <div class="flex justify-center pt-3 mb-2">
-              <div class="w-10 h-1 rounded-full" style="background: #E2E8F0;"></div>
-            </div>
-            <div class="px-6 pt-2 pb-1 text-center">
-              <!-- Ikon berjaya -->
-              <div class="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3"
-                style="background: rgba(82,183,136,0.1);">
-                <svg class="w-7 h-7" style="color: #2D6A4F;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-              </div>
-              <p class="text-[9px] font-black uppercase tracking-[0.2em] mb-1" style="color: #52B788;">Pendaftaran Berjaya</p>
-              <h3 class="text-[16px] font-black mb-1.5" style="color: #0F172A;">Borang Wajib Diisi</h3>
-              <p class="text-[11px] font-medium leading-relaxed mb-1" style="color: #64748B;">
-                Sila lengkapkan borang maklumat tambahan bagi acara:
-              </p>
-              <p class="text-[12px] font-black mb-2" style="color: #0F172A;">{{ modalGoogleForm.namaAcara }}</p>
-              <p class="text-[10px] font-bold mb-5 px-2 py-2 rounded-xl"
-                style="color: #92660C; background: #FFFBEB; border: 1px solid rgba(251,191,36,0.25);">
-                ⚠ Borang ini wajib diisi untuk melengkapkan pendaftaran anda.
-              </p>
 
-              <button @click="() => { window.open(modalGoogleForm.link, '_blank'); modalGoogleForm.show = false; }"
-                class="w-full py-3.5 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
-                style="background: #081C15; color: #95D5B2;">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                </svg>
-                Isi Borang Sekarang
-              </button>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
 
     <!-- ═══════════════════════════
          GALERI GAMBAR
@@ -527,102 +502,26 @@
     <!-- ═══════════════════════════
          MODAL PENDAFTARAN
          ═══════════════════════════ -->
-    <Teleport to="body">
-      <Transition name="modal">
-        <div v-if="modal.show"
-          class="fixed inset-0 z-99999 flex items-end justify-center"
-          style="background: rgba(8,28,21,0.7); backdrop-filter: blur(8px);"
-          @click.self="modal.show = false">
-          <div class="bg-white w-full max-w-md pb-8"
-            style="border-radius: 28px 28px 0 0; box-shadow: 0 -12px 48px rgba(0,0,0,0.15);">
-            <div class="flex justify-center pt-3 mb-4">
-              <div class="w-10 h-1 rounded-full" style="background: #E2E8F0;"></div>
-            </div>
-            <div class="px-6">
-              <p class="text-[9px] font-black uppercase tracking-[0.2em] mb-0.5" style="color: #52B788;">Pendaftaran Acara</p>
-              <h3 class="text-[16px] font-black mb-0.5" style="color: #0F172A;">Sertai Acara</h3>
-              <p class="text-[11px] font-medium mb-5" style="color: #64748B;">
-                {{ modal.acara?.nama_acara }}
-              </p>
-
-              <div class="space-y-4">
-                <!-- Pilihan sukan dari senarai admin (acara SUKAN) -->
-                <div v-if="sukanTersedia.length > 0" class="space-y-1.5">
-                  <label class="text-[10px] font-black uppercase tracking-wider" style="color: #64748B;">
-                    Sukan Yang Ingin Disertai *
-                    <span class="font-bold normal-case tracking-normal" style="color: #94a3b8;">
-                      ({{ modal.benarkanPelbagai ? 'boleh pilih lebih satu' : 'pilih satu sahaja' }})
-                    </span>
-                  </label>
-                  <div class="flex flex-wrap gap-1.5">
-                    <button v-for="sukan in sukanTersedia" :key="sukan" type="button"
-                      @click="toggleSukan(sukan)"
-                      class="text-[11px] font-bold px-3 py-2 rounded-xl transition-all active:scale-95"
-                      :style="modal.sukanDipilih.includes(sukan)
-                        ? 'background: #081C15; color: #95D5B2; border: 1.5px solid #081C15;'
-                        : 'background: #F8FAFC; color: #0F172A; border: 1.5px solid #E2E8F0;'">
-                      {{ sukan }}
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Fallback teks bebas untuk acara bukan SUKAN / tiada senarai -->
-                <div v-else class="space-y-1.5">
-                  <label class="text-[10px] font-black uppercase tracking-wider" style="color: #64748B;">
-                    Acara / Sukan Yang Ingin Disertai *
-                  </label>
-                  <input v-model="modal.kategori" type="text"
-                    placeholder="Cth: Bola Sepak, Badminton Beregu..."
-                    class="w-full text-xs font-bold rounded-2xl px-4 py-3 outline-none transition-all"
-                    style="background: #F8FAFC; border: 1.5px solid #E2E8F0; color: #0F172A;" />
-                </div>
-                <div class="space-y-1.5">
-                  <label class="text-[10px] font-black uppercase tracking-wider" style="color: #64748B;">
-                    Jumlah Orang Dalam Pendaftaran *
-                  </label>
-                  <input v-model.number="modal.bilanganOrang" type="number" min="1" :max="bakiTempatModal || undefined"
-                    class="w-full text-xs font-bold rounded-2xl px-4 py-3 outline-none transition-all"
-                    style="background: #F8FAFC; border: 1.5px solid #E2E8F0; color: #0F172A;" />
-                  <p class="text-[9px] font-medium" style="color:#94a3b8;">Masukkan jumlah semua orang di bawah pendaftaran ini, termasuk anda.</p>
-                </div>
-                <div class="space-y-1.5">
-                  <label class="text-[10px] font-black uppercase tracking-wider" style="color: #64748B;">
-                    Nota Kepada Urusetia
-                  </label>
-                  <textarea v-model="modal.catatan" rows="3"
-                    placeholder="Sila beritahu jika ada maklumat lanjut..."
-                    class="w-full text-xs font-bold rounded-2xl px-4 py-3 outline-none resize-none transition-all"
-                    style="background: #F8FAFC; border: 1.5px solid #E2E8F0; color: #0F172A;"></textarea>
-                </div>
-              </div>
-
-              <div class="flex gap-3 mt-5">
-                <button @click="modal.show = false"
-                  class="flex-1 py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all active:scale-[0.98]"
-                  style="background: #F1F5F9; color: #64748B;">
-                  Batal
-                </button>
-                <button @click="hantarPendaftaran" :disabled="aksiLoading || !bolehHantar"
-                  class="flex-2 py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50"
-                  style="background: #081C15; color: #95D5B2;">
-                  <span v-if="aksiLoading" class="w-3.5 h-3.5 rounded-full border-2 border-[#52B788] border-t-transparent animate-spin"></span>
-                  {{ aksiLoading ? 'Memproses...' : 'Sahkan Pendaftaran' }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+    <PanelAktivitiAcara :show="!!acaraAktiviti" :acara="acaraAktiviti" @tutup="acaraAktiviti = null" />
+    <PendaftaranAcaraApps :show="modal.show" :acara="modal.acara" :profil="profil" :semak-selepas-balik="semakSelepasBalik"
+      @tutup="modal.show = false" @berubah="kemaskiniSelepasDaftar" />
 
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import PanelAktivitiAcara from '../../components/aktiviti/PanelAktivitiAcara.vue';
+import PendaftaranAcaraApps from '../../components/aktiviti/PendaftaranAcaraApps.vue';
+import { labelKategoriAcara } from '../../utils/acaraKategori';
+import { wangAcara } from '../../utils/acaraBayaran';
 import api from '../../services/api';
 import { useToast } from '../../composables/useToast';
 
+const route = useRoute();
+const router = useRouter();
+const semakSelepasBalik = ref(false);
 const toast      = useToast();
 const uploadBase = import.meta.env.VITE_UPLOAD_URL || 'http://localhost:5002';
 
@@ -630,9 +529,11 @@ const senaraiAcara = ref([]);
 const profil = ref({});
 const profilDimuatkan = ref(false);
 const loading = ref(true);
+const ralatSenarai = ref('');
 const aksiLoading = ref(false);
 
 const acaraTerpilih = ref(null);
+const acaraAktiviti = ref(null);
 const sliderDetailRef = ref(null);
 const detailSlideIndex = ref(0);
 
@@ -652,46 +553,18 @@ const gotoDetailSlide = (idx) => {
   sliderDetailRef.value.scrollTo({ left: idx * sliderDetailRef.value.offsetWidth, behavior: 'smooth' });
 };
 
-const modal = ref({ show: false, acara: null, kategori: '', catatan: '', sukanDipilih: [], bilanganOrang: 1, benarkanPelbagai: false });
+const modal = ref({ show: false, acara: null });
 const modalGaleri = ref({ show: false, images: [], currentIndex: 0 });
-const modalGoogleForm = ref({ show: false, link: '', namaAcara: '' });
 
-const isPaid = computed(() => !!profil.value.is_paid);
-
-// Senarai sukan yang ditetapkan admin untuk acara dalam modal
-const sukanTersedia = computed(() => {
-  if (modal.value.acara?.jenis_acara !== 'SUKAN') return [];
-  return safeParseJSON(modal.value.acara?.senarai_sukan);
-});
-
-// Sah untuk hantar: ada pilihan sukan, atau (fallback) ada teks kategori
-const bakiTempatModal = computed(() => {
-  if (!modal.value.acara?.had_peserta) return null;
-  return Math.max(0, Number(modal.value.acara.had_peserta) - Number(modal.value.acara.jumlah_orang || modal.value.acara.jumlah_peserta || 0));
-});
-const bolehHantar = computed(() => {
-  const pilihanSah = sukanTersedia.value.length > 0 ? modal.value.sukanDipilih.length > 0 : !!modal.value.kategori;
-  const bilanganSah = Number.isInteger(Number(modal.value.bilanganOrang)) && Number(modal.value.bilanganOrang) >= 1
-    && (bakiTempatModal.value === null || (bakiTempatModal.value > 0 && Number(modal.value.bilanganOrang) <= bakiTempatModal.value));
-  return pilihanSah && bilanganSah;
-});
+const isPaid = computed(() => Number(profil.value.is_paid) === 1 || profil.value.is_paid === true);
+const layakYuran = acara => !Number(acara?.wajib_yuran_tahunan ?? 1) || isPaid.value;
 
 const safeParseJSON = (data) => {
   if (!data) return [];
   try {
-    return Array.isArray(data) ? data : JSON.parse(data);
+    const parsed = Array.isArray(data) ? data : JSON.parse(data);
+    return Array.isArray(parsed) ? parsed : [];
   } catch { return []; }
-};
-
-const toggleSukan = (sukan) => {
-  const dipilih = modal.value.sukanDipilih;
-  if (dipilih.includes(sukan)) {
-    modal.value.sukanDipilih = dipilih.filter(s => s !== sukan);
-  } else if (modal.value.benarkanPelbagai) {
-    modal.value.sukanDipilih = [...dipilih, sukan];
-  } else {
-    modal.value.sukanDipilih = [sukan]; // had satu sahaja
-  }
 };
 
 const fetchProfil = async () => {
@@ -704,10 +577,11 @@ const fetchProfil = async () => {
 
 const fetchAcara = async () => {
   loading.value = true;
+  ralatSenarai.value = '';
   try {
     const res = await api.get('/acara/aktif');
     senaraiAcara.value = res.data.data || [];
-  } catch (e) { console.error(e); }
+  } catch (e) { ralatSenarai.value = e.response?.data?.message || 'Senarai acara gagal dimuatkan. Sila cuba semula.'; }
   finally { loading.value = false; }
 };
 
@@ -767,67 +641,26 @@ const bukaDetail = (acara) => {
 };
 
 const bukaDaftar = (acara) => {
-  modal.value = {
-    show: true,
-    acara,
-    kategori: '',
-    catatan: '',
-    sukanDipilih: [],
-    bilanganOrang: 1,
-    benarkanPelbagai: acara?.benarkan_pelbagai_sukan === 1 || acara?.benarkan_pelbagai_sukan === true
-  };
+  semakSelepasBalik.value = false;
+  modal.value = { show: true, acara };
 };
 
-const hantarPendaftaran = async () => {
-  aksiLoading.value = true;
-  try {
-    const sukanDipilih = modal.value.sukanDipilih;
-    const res = await api.post('/acara/daftar', {
-      acara_id: modal.value.acara.id,
-      // kategori = rumusan ringkas: senarai sukan dipilih atau teks bebas
-      kategori: sukanDipilih.length > 0 ? sukanDipilih.join(', ') : modal.value.kategori,
-      catatan: modal.value.catatan,
-      sukan_dipilih: sukanDipilih.length > 0 ? sukanDipilih : null,
-      bilangan_orang: Number(modal.value.bilanganOrang) || 1
-    });
-    toast.sukses(res.data.message || 'Pendaftaran berjaya!');
-    const acaraYangDaftar = modal.value.acara;
-    modal.value.show = false;
-    await fetchAcara();
-    if (acaraTerpilih.value) {
-      acaraTerpilih.value = senaraiAcara.value.find(a => a.id === acaraTerpilih.value.id) || null;
-    }
-    // Tunjuk modal Google Form jika ada link
-    if (acaraYangDaftar?.link_google_form) {
-      modalGoogleForm.value = {
-        show: true,
-        link: acaraYangDaftar.link_google_form,
-        namaAcara: acaraYangDaftar.nama_acara
-      };
-    }
-  } catch (error) {
-    toast.ralat(error.response?.data?.message || 'Gagal mendaftar acara.');
-  } finally { aksiLoading.value = false; }
+const kemaskiniSelepasDaftar = async () => {
+  await fetchAcara();
+  if (acaraTerpilih.value) acaraTerpilih.value = senaraiAcara.value.find(a => a.id === acaraTerpilih.value.id) || null;
 };
 
-const batalDaftar = async (acara) => {
-  if (!confirm(`Batalkan pendaftaran untuk "${acara.nama_acara}"?`)) return;
-  aksiLoading.value = true;
-  try {
-    const res = await api.delete(`/acara/batal/${acara.id}`);
-    toast.info(res.data.message || 'Pendaftaran dibatalkan.');
-    await fetchAcara();
-    if (acaraTerpilih.value) {
-      acaraTerpilih.value = senaraiAcara.value.find(a => a.id === acaraTerpilih.value.id) || null;
-    }
-  } catch (error) {
-    toast.ralat(error.response?.data?.message || 'Gagal membatalkan pendaftaran.');
-  } finally { aksiLoading.value = false; }
-};
-
-onMounted(() => {
-  fetchProfil();
-  fetchAcara();
+onMounted(async () => {
+  await Promise.all([fetchProfil(), fetchAcara()]);
+  const id = Number(String(route.query.pendaftaran || '').split('?')[0]);
+  const acara = senaraiAcara.value.find(item => Number(item.id) === id);
+  if (acara) {
+    bukaDaftar(acara);
+    semakSelepasBalik.value = true;
+    const query = { ...route.query };
+    for (const key of ['pendaftaran', 'status_id', 'billcode', 'order_id', 'transaction_id']) delete query[key];
+    await router.replace({ query });
+  }
 });
 </script>
 

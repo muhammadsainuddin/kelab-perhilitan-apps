@@ -117,6 +117,7 @@
                       <input v-else v-model="form.penerima_bayaran" type="text"
                         placeholder="Nama pembayar (kosongkan jika kolektif)"
                         class="field-input" />
+                      <p v-if="form.kategori === 'YURAN'" class="mt-2 text-[11px] text-emerald-800">{{ form.masuk_dari_ahli ? 'Status yuran ahli yang dipilih dikemas kini secara automatik selepas bayaran disimpan. Tahun yuran mengikut tahun tarikh transaksi.' : 'Kutipan kolektif tidak dipaut kepada individu. Pilih Ahli Kelab untuk mengemas kini status yuran seseorang ahli.' }}</p>
                     </div>
                   </div>
 
@@ -457,7 +458,7 @@ const formAsal = (jenis) => ({
   nota: '',
   penerima_bayaran: '',
   no_kp_pihak: '',
-  masuk_dari_ahli: false,
+  masuk_dari_ahli: jenis === 'masuk',
   nama_syarikat: '',
   acara_khas_id_sumbangan: '',
   pakej_id: '',
@@ -518,6 +519,9 @@ muatKategori();
 const jenisAktif = ref(props.jenisAwal);
 const form       = ref(formAsal(jenisAktif.value));
 const saving     = ref(false);
+watch(() => form.value.kategori, value => {
+  if (jenisAktif.value === 'masuk' && value === 'YURAN') form.value.masuk_dari_ahli = true;
+});
 
 // Load pakej when acara changes (must be after `form` is declared)
 watch(() => form.value.acara_khas_id_sumbangan, async (id) => {
@@ -566,7 +570,7 @@ const simpan = async () => {
 
   if (jenisAktif.value === 'masuk') {
     if (form.value.masuk_dari_ahli && !form.value.no_kp_pihak) {
-      toast.amaran('Sila pilih ahli yang membuat sumbangan.'); return;
+      toast.amaran('Sila pilih ahli yang membuat bayaran.'); return;
     }
   }
   if (jenisAktif.value === 'keluar') {
@@ -617,7 +621,7 @@ const simpan = async () => {
     }
 
     if (respData.success) {
-      toast.sukses('Rekod berjaya disimpan.');
+      toast.sukses(respData.message || 'Rekod berjaya disimpan.');
       dokumenFail.value.forEach(e => e.preview && URL.revokeObjectURL(e.preview));
       dokumenFail.value = [];
       emit('berjaya', jenisAktif.value);

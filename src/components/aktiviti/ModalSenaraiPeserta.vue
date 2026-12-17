@@ -1,4 +1,4 @@
-﻿
+
 <template>
   <Transition name="modal-fade">
     <div v-if="show" class="fixed inset-0 z-50 flex flex-col bg-white overflow-hidden">
@@ -6,7 +6,7 @@
       <!-- ── Header ── -->
       <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-start shrink-0 bg-white">
         <div class="flex-1 min-w-0 pr-4">
-          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">Senarai Atlet</p>
+          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">Senarai Peserta Acara</p>
           <h3 class="text-base font-black text-gray-900 leading-tight">{{ namaAcara }}</h3>
           <div v-if="hadPeserta" class="mt-2 flex items-center gap-2">
             <div class="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden max-w-48">
@@ -23,19 +23,19 @@
           <p v-else class="text-[10px] text-gray-400 mt-0.5">{{ jumlahPendaftaran }} pendaftaran · {{ jumlahOrang }} orang</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button @click="bukaModalTambah"
+          <button @click="emit('daftarPeserta')"
             class="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0F4C3A] hover:bg-[#0c3d2e] rounded-xl transition-colors">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
             </svg>
-            Tambah Atlet
+            Tambah Peserta
           </button>
-          <button v-if="senaraiTertapis.length > 0" @click="cetak"
+          <button v-if="senaraiTertapis.length > 0" @click="emit('lihatAktiviti')"
             class="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
             </svg>
-            Cetak
+            Laporan &amp; Cetak
           </button>
           <button @click="emit('tutup')" class="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition-colors">✕</button>
         </div>
@@ -147,6 +147,7 @@
 
       <!-- ── Jadual ── -->
       <div class="flex-1 p-5 overflow-y-auto">
+        <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap justify-between items-center gap-3"><div><p class="text-sm font-bold text-emerald-900">Peserta acara dan keluarga</p><p class="text-xs text-emerald-800 mt-1">Semak nama setiap ahli keluarga serta permainan yang mereka sertai.</p></div><button type="button" @click="emit('lihatAktiviti')" class="rounded-xl px-4 py-3 bg-emerald-800 text-white text-xs font-bold">Laporan peserta &amp; cetak</button></div>
         <div v-if="senarai.length === 0" class="text-center py-12 text-gray-400 italic">
           Belum ada penyertaan ahli direkodkan.
         </div>
@@ -175,7 +176,8 @@
                 <th class="px-4 py-3">Penempatan / PTJ</th>
                 <th class="px-4 py-3 text-center">Saiz</th>
                 <th class="px-4 py-3">Sukan Dipilih</th>
-                <th class="px-4 py-3 text-center">Yuran</th>
+                <th class="px-4 py-3 text-center">Yuran tahunan</th>
+                <th class="px-4 py-3 text-center">Bayaran acara / Peserta</th>
                 <th class="px-4 py-3 text-center">Pergerakan</th>
                 <th class="px-4 py-3 text-center">Aksi</th>
               </tr>
@@ -191,7 +193,7 @@
                   </div>
                 </td>
                 <td class="px-4 py-3 text-center">
-                  <input type="number" min="1" :value="p.bilangan_orang || 1" @change="kemaskiniBilanganOrang(p, $event)"
+                  <input type="number" min="1" :disabled="!!p.peserta_json || p.kaedah_bayaran_snapshot !== 'PERCUMA'" :value="p.bilangan_orang || 1" @change="kemaskiniBilanganOrang(p, $event)"
                     class="w-16 rounded-lg border border-violet-200 bg-violet-50 px-2 py-1 text-center font-black text-violet-700 outline-none focus:ring-2 focus:ring-violet-300">
                 </td>
                 <td class="px-4 py-3 font-mono text-gray-700 tracking-wide">{{ p.no_kp }}</td>
@@ -235,6 +237,11 @@
                     </svg>
                     BELUM
                   </span>
+                </td>
+                <td class="px-3 py-3 text-center">
+                  <button @click="pesertaBayaran = p" class="rounded-xl border border-emerald-100 bg-emerald-50 p-2 text-xs font-bold text-emerald-800">
+                    {{ statusPendaftaranAcara(p.status_bayaran || 'PERCUMA') }}<br>{{ wangAcara(p.jumlah_bayaran) }}<br><span class="text-[10px] underline">Lihat peserta / resit</span>
+                  </button>
                 </td>
                 <!-- Pergerakan -->
                 <td class="px-3 py-3">
@@ -302,123 +309,7 @@
   </Transition>
 
   <!-- ═══════ MODAL TAMBAH PESERTA ═══════ -->
-  <Teleport to="body">
-    <Transition name="modal-fade">
-      <div v-if="modalTambah.show" class="fixed inset-0 z-60 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
 
-          <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-            <div>
-              <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">Admin</p>
-              <h4 class="text-base font-black text-gray-900">Tambah Peserta</h4>
-            </div>
-            <button @click="modalTambah.show = false" class="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-100 text-gray-400 hover:bg-gray-200 transition-colors">✕</button>
-          </div>
-
-          <div class="p-5 space-y-4">
-            <div>
-              <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1.5">
-                Cari Ahli (Nama / No. KP / No. Ahli)
-              </label>
-              <div class="relative">
-                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-                <input v-model="modalTambah.carian" type="text" placeholder="Taip nama, no. KP atau no. ahli..."
-                  @input="cariAhli"
-                  class="w-full pl-9 pr-4 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
-              </div>
-            </div>
-
-            <div v-if="modalTambah.hasilCarian.length > 0" class="border border-gray-100 rounded-xl overflow-hidden max-h-52 overflow-y-auto">
-              <div v-for="ahli in modalTambah.hasilCarian" :key="ahli.no_kp"
-                @click="pilihAhli(ahli)"
-                :class="[
-                  'flex items-center justify-between px-4 py-2.5 cursor-pointer transition-colors border-b border-gray-50 last:border-0',
-                  ahli.sudah_daftar ? 'bg-gray-50 opacity-60 cursor-not-allowed' :
-                  modalTambah.ahliDipilih?.no_kp === ahli.no_kp ? 'bg-emerald-50 border-l-2 border-l-emerald-500' : 'hover:bg-gray-50'
-                ]">
-                <div>
-                  <p class="text-sm font-bold text-gray-900">{{ ahli.nama_pegawai }}</p>
-                  <p class="text-[10px] text-gray-400">{{ ahli.no_kp }} · {{ ahli.penempatan || '—' }} · {{ ahli.gred || '—' }}</p>
-                  <span v-if="ahli.sudah_daftar" class="text-[9px] text-amber-600 font-bold">Sudah mendaftar</span>
-                </div>
-                <div class="flex flex-col items-end gap-1">
-                  <span v-if="ahli.is_paid"
-                    class="text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">BERBAYAR</span>
-                  <span v-else
-                    class="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">BELUM BAYAR</span>
-                </div>
-              </div>
-            </div>
-            <p v-else-if="modalTambah.carian.length >= 2 && !modalTambah.memuatCarian"
-              class="text-xs text-gray-400 text-center py-3">Tiada ahli dijumpai</p>
-            <div v-if="modalTambah.memuatCarian" class="text-center py-3">
-              <svg class="w-5 h-5 animate-spin text-emerald-500 mx-auto" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-              </svg>
-            </div>
-
-            <div v-if="modalTambah.ahliDipilih" class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
-              <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-wide mb-1">Ahli Dipilih</p>
-              <p class="text-sm font-black text-gray-900">{{ modalTambah.ahliDipilih.nama_pegawai }}</p>
-              <p class="text-[11px] text-gray-500">{{ modalTambah.ahliDipilih.no_kp }}</p>
-              <div v-if="!modalTambah.ahliDipilih.is_paid"
-                class="mt-2 flex items-center gap-1.5 text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                Ahli ini belum menjelaskan yuran. Admin boleh tambah, status akan dipaparkan dalam senarai.
-              </div>
-            </div>
-
-            <div v-if="modalTambah.ahliDipilih">
-              <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1.5">Jumlah Orang Dalam Pendaftaran</label>
-              <input v-model.number="modalTambah.bilanganOrang" type="number" min="1" :max="bakiTempat || undefined"
-                class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
-              <p class="mt-1 text-[9px] text-gray-400">Termasuk ahli yang membuat pendaftaran ini.</p>
-            </div>
-
-            <div v-if="senaraiSukan && senaraiSukan.length > 0 && modalTambah.ahliDipilih">
-              <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-1.5">Sukan Yang Disertai</label>
-              <div class="flex flex-wrap gap-1.5">
-                <button v-for="sukan in senaraiSukan" :key="sukan" type="button"
-                  @click="toggleSukanTambah(sukan)"
-                  :class="modalTambah.sukanDipilih.includes(sukan)
-                    ? 'bg-[#0F4C3A] text-white border-[#0F4C3A]'
-                    : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'"
-                  class="text-xs px-3 py-1.5 border rounded-lg font-semibold transition-all">
-                  {{ sukan }}
-                </button>
-              </div>
-            </div>
-
-            <div v-if="modalTambah.ralat" class="text-xs text-rose-600 font-bold bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
-              {{ modalTambah.ralat }}
-            </div>
-          </div>
-
-          <div class="px-5 pb-5 flex gap-3">
-            <button @click="modalTambah.show = false"
-              class="flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-wide bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors">
-              Batal
-            </button>
-            <button @click="hantarTambahPeserta"
-              :disabled="!modalTambah.ahliDipilih || modalTambah.menyimpan || Number(modalTambah.bilanganOrang) < 1 || (bakiTempat !== null && Number(modalTambah.bilanganOrang) > bakiTempat)"
-              class="flex-2 py-3 rounded-xl text-xs font-black uppercase tracking-wide bg-[#0F4C3A] text-white hover:bg-[#0c3d2e] disabled:opacity-50 flex items-center justify-center gap-2 transition-colors">
-              <svg v-if="modalTambah.menyimpan" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-              </svg>
-              {{ modalTambah.menyimpan ? 'Mendaftar...' : 'Daftar Peserta' }}
-            </button>
-          </div>
-
-        </div>
-      </div>
-    </Transition>
-  </Teleport>
 
   <!-- ═══════ MODAL PERGERAKAN PESERTA ═══════ -->
   <Teleport to="body">
@@ -529,18 +420,22 @@
       </div>
     </Transition>
   </Teleport>
+  <SemakanBayaranAcara :peserta="pesertaBayaran" @tutup="pesertaBayaran = null" @disemak="emit('pesertaDitambah')" />
 </template>
 
 <script setup>
+import SemakanBayaranAcara from './SemakanBayaranAcara.vue';
+import { statusPendaftaranAcara, wangAcara } from '../../utils/acaraBayaran';
 import { ref, computed } from 'vue';
 import api from '../../services/api';
-import { KELAB } from '../../config/kelab';
 import { useToast } from '../../composables/useToast';
 
 const toast = useToast();
+const pesertaBayaran = ref(null);
 
 const props = defineProps({
   show: Boolean,
+  kaedahBayaran: { type: String, default: 'PERCUMA' },
   namaAcara: { type: String, default: '' },
   acaraId: { type: Number, default: null },
   hadPeserta: { type: Number, default: null },
@@ -548,7 +443,7 @@ const props = defineProps({
   senarai: { type: Array, default: () => [] }
 });
 
-const emit = defineEmits(['tutup', 'pesertaDitambah', 'pesertaDipadam']);
+const emit = defineEmits(['tutup', 'pesertaDitambah', 'pesertaDipadam', 'lihatAktiviti', 'daftarPeserta']);
 
 // ── Filter state ──
 const carian        = ref('');
@@ -631,73 +526,11 @@ const kiraBilangan = (jantina) => senaraiTertapis.value.filter(p => p.jantina ==
 const jumlahPendaftaran = computed(() => props.senarai.length);
 const jumlahOrang = computed(() => props.senarai.reduce((jumlah, p) => jumlah + Number(p.bilangan_orang || 1), 0));
 const jumlahOrangTertapis = computed(() => senaraiTertapis.value.reduce((jumlah, p) => jumlah + Number(p.bilangan_orang || 1), 0));
-const bakiTempat = computed(() => props.hadPeserta === null ? null : Math.max(0, props.hadPeserta - jumlahOrang.value));
 const isPenuh = computed(() => props.hadPeserta !== null && jumlahOrang.value >= props.hadPeserta);
 const peratusIsian = computed(() => props.hadPeserta ? Math.round((jumlahOrang.value / props.hadPeserta) * 100) : 0);
 const jumlahBelumBayar = computed(() => props.senarai.filter(p => !p.is_paid).length);
 
 // ── Modal tambah peserta ──
-const modalTambah = ref({
-  show: false, carian: '', hasilCarian: [], ahliDipilih: null,
-  sukanDipilih: [], bilanganOrang: 1, memuatCarian: false, menyimpan: false, ralat: ''
-});
-
-let cariTimer = null;
-
-const bukaModalTambah = () => {
-  modalTambah.value = {
-    show: true, carian: '', hasilCarian: [], ahliDipilih: null,
-    sukanDipilih: [], bilanganOrang: 1, memuatCarian: false, menyimpan: false, ralat: ''
-  };
-};
-
-const cariAhli = () => {
-  clearTimeout(cariTimer);
-  const q = modalTambah.value.carian.trim();
-  if (q.length < 2) { modalTambah.value.hasilCarian = []; return; }
-  modalTambah.value.memuatCarian = true;
-  cariTimer = setTimeout(async () => {
-    try {
-      const res = await api.get('/acara/admin/cari-ahli', { params: { q, acara_id: props.acaraId } });
-      modalTambah.value.hasilCarian = res.data.data || [];
-    } catch { modalTambah.value.hasilCarian = []; }
-    finally { modalTambah.value.memuatCarian = false; }
-  }, 350);
-};
-
-const pilihAhli = (ahli) => {
-  if (ahli.sudah_daftar) return;
-  modalTambah.value.ahliDipilih = ahli;
-  modalTambah.value.sukanDipilih = [];
-};
-
-const toggleSukanTambah = (sukan) => {
-  const arr = modalTambah.value.sukanDipilih;
-  modalTambah.value.sukanDipilih = arr.includes(sukan) ? arr.filter(s => s !== sukan) : [...arr, sukan];
-};
-
-const hantarTambahPeserta = async () => {
-  if (!modalTambah.value.ahliDipilih) return;
-  modalTambah.value.menyimpan = true;
-  modalTambah.value.ralat = '';
-  try {
-    const res = await api.post('/acara/admin/tambah-peserta', {
-      acara_id: props.acaraId,
-      no_kp: modalTambah.value.ahliDipilih.no_kp,
-      sukan_dipilih: modalTambah.value.sukanDipilih.length > 0 ? modalTambah.value.sukanDipilih : null,
-      bilangan_orang: Number(modalTambah.value.bilanganOrang) || 1
-    });
-    if (res.data.success) {
-      modalTambah.value.show = false;
-      emit('pesertaDitambah');
-    }
-  } catch (err) {
-    modalTambah.value.ralat = err.response?.data?.message || 'Gagal mendaftarkan peserta.';
-  } finally {
-    modalTambah.value.menyimpan = false;
-  }
-};
-
 const kemaskiniBilanganOrang = async (peserta, event) => {
   const input = event.target;
   const nilaiLama = Number(peserta.bilangan_orang || 1);
@@ -805,138 +638,7 @@ const padamPeserta = async (p) => {
 };
 
 // ── Cetak senarai yang ditapis ──
-const cetak = () => {
-  const tarikhCetak = new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: 'long', year: 'numeric' });
-  const list = senaraiTertapis.value;
-  const jumlahBayar    = list.filter(p => p.is_paid).length;
-  const jumlahBelum    = list.filter(p => !p.is_paid).length;
-  const jumlahLelaki   = list.filter(p => p.jantina === 'Lelaki').length;
-  const jumlahPerempuan = list.filter(p => p.jantina === 'Perempuan').length;
 
-  const aktifFilter = [];
-  if (filterSukan.value)      aktifFilter.push(`Sukan: ${filterSukan.value}`);
-  if (filterGred.value)       aktifFilter.push(`Gred: ${filterGred.value}`);
-  if (filterPenempatan.value) aktifFilter.push(`Penempatan: ${filterPenempatan.value}`);
-  if (filterJantina.value !== 'Semua') aktifFilter.push(`Jantina: ${filterJantina.value}`);
-  if (filterYuran.value === 'bayar')   aktifFilter.push('Status: Berbayar');
-  if (filterYuran.value === 'belum')   aktifFilter.push('Status: Belum Bayar');
-  if (carian.value) aktifFilter.push(`Carian: "${carian.value}"`);
-
-  const fmtTarikhCetak = (t) => t ? new Date(t).toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
-  const fmtMasaCetak   = (m) => m ? m.substring(0, 5) : '';
-
-  const rows = list.map((p, i) => {
-    const jantina = p.jantina || '—';
-    const jantinaStyle = jantina === 'Lelaki'
-      ? 'color:#1d4ed8;font-weight:bold;background:#dbeafe;padding:2px 6px;border-radius:4px;font-size:9px'
-      : 'color:#9d174d;font-weight:bold;background:#fce7f3;padding:2px 6px;border-radius:4px;font-size:9px';
-
-    // Lajur pengangkutan — ringkas, tiada data = '—'
-    const pengangkutanCell = p.kaedah_pergerakan ? (() => {
-      const isFlight = p.kaedah_pergerakan === 'Penerbangan';
-      const isBot    = p.kaedah_pergerakan === 'Bot';
-      const icon     = isFlight ? '&#x2708;' : isBot ? '&#x26F5;' : '&#x1F697;';
-      const bg       = isFlight ? '#f0f9ff' : isBot ? '#f5f3ff' : '#f0fdf4';
-      const border   = isFlight ? '#0ea5e9' : isBot ? '#7c3aed' : '#16a34a';
-
-      const pergiLine = (p.tarikh_pergi || p.no_penerbangan_pergi || p.masa_penerbangan_pergi)
-        ? `<div>&#x2192; ${fmtTarikhCetak(p.tarikh_pergi) || '&#x2014;'}${fmtMasaCetak(p.masa_penerbangan_pergi) ? ' &nbsp;&#x23F0;' + fmtMasaCetak(p.masa_penerbangan_pergi) : ''}${p.no_penerbangan_pergi ? ' &nbsp;<strong>' + p.no_penerbangan_pergi.toUpperCase() + '</strong>' : ''}</div>`
-        : '';
-      const balikLine = (p.tarikh_balik || p.no_penerbangan_balik || p.masa_penerbangan_balik)
-        ? `<div>&#x2190; ${fmtTarikhCetak(p.tarikh_balik) || '&#x2014;'}${fmtMasaCetak(p.masa_penerbangan_balik) ? ' &nbsp;&#x23F0;' + fmtMasaCetak(p.masa_penerbangan_balik) : ''}${p.no_penerbangan_balik ? ' &nbsp;<strong>' + p.no_penerbangan_balik.toUpperCase() + '</strong>' : ''}</div>`
-        : '';
-
-      return `<div style="padding:4px 6px;background:${bg};border-radius:4px;border-left:2px solid ${border};font-size:8px;color:#334155;font-family:monospace;line-height:1.7">
-        <div style="font-weight:bold;margin-bottom:2px;font-family:Arial">${icon} ${p.kaedah_pergerakan.toUpperCase()}</div>
-        ${pergiLine}${balikLine}
-      </div>`;
-    })() : '<span style="color:#ccc">—</span>';
-
-    return `<tr style="${!p.is_paid ? 'background:#fff5f5;' : ''}">
-      <td>${i + 1}</td>
-      <td>
-        <strong style="text-transform:uppercase">${p.nama_pegawai}</strong><br>
-        <small style="color:#888">${p.no_ahli ? 'Ahli: ' + p.no_ahli : 'Bukan Ahli'}</small><br>
-        <small style="font-family:monospace;color:#555">${p.no_kp}</small>
-        &nbsp;<span style="${jantinaStyle}">${jantina}</span>
-      </td>
-      <td style="text-align:center"><strong>${Number(p.bilangan_orang || 1)}</strong></td>
-      <td style="text-align:center">${hitungUmur(p.no_kp)}</td>
-      <td style="text-align:center">${p.gred_sspa || '—'}</td>
-      <td>${p.penempatan || '—'}</td>
-      <td style="text-align:center"><strong>${p.saiz_baju || '—'}</strong></td>
-      <td>${safeArr(p.sukan_dipilih).join(', ') || 'Umum'}</td>
-      <td>${pengangkutanCell}</td>
-      <td style="text-align:center">
-        ${p.is_paid
-          ? '<span style="color:#166534;font-weight:bold;background:#dcfce7;padding:2px 6px;border-radius:4px;font-size:8px">&#x2713; BERBAYAR</span>'
-          : '<span style="color:#991b1b;font-weight:bold;background:#fee2e2;padding:2px 6px;border-radius:4px;font-size:8px">&#x26A0; BELUM BAYAR</span>'
-        }
-      </td>
-    </tr>`;
-  }).join('');
-
-  const hadInfo = props.hadPeserta
-    ? `<strong>PENDAFTARAN:</strong> ${props.senarai.length} &nbsp;|&nbsp; <strong>JUMLAH ORANG:</strong> ${jumlahOrang.value} / ${props.hadPeserta}`
-    : `<strong>PENDAFTARAN:</strong> ${props.senarai.length} &nbsp;|&nbsp; <strong>JUMLAH ORANG:</strong> ${jumlahOrang.value}`;
-
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>Senarai Peserta — ${props.namaAcara}</title>
-<style>
-  @page { margin: 15mm 18mm; }
-  body { font-family: Arial, sans-serif; font-size: 10px; color: #111; }
-  .hdr { text-align:center; border-bottom:2px solid #0F4C3A; padding-bottom:10px; margin-bottom:12px; }
-  .hdr h1 { font-size:13px; margin:0; text-transform:uppercase; letter-spacing:.05em; }
-  .hdr h2 { font-size:11px; margin:3px 0 0; color:#0F4C3A; text-transform:uppercase; }
-  .meta { display:flex; justify-content:space-between; margin-bottom:8px; font-size:10px; }
-  .filter-strip { margin-bottom:8px; padding:5px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:4px; font-size:9px; color:#475569; }
-  .stat-strip { display:flex; gap:16px; margin-bottom:10px; padding:6px 10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; font-size:9px; flex-wrap:wrap; }
-  .stat-strip .belum { color:#991b1b; font-weight:bold; }
-  .stat-strip .lelaki { color:#1d4ed8; font-weight:bold; }
-  .stat-strip .perempuan { color:#9d174d; font-weight:bold; }
-  table { width:100%; border-collapse:collapse; }
-  thead { background:#0F4C3A; color:#fff; }
-  th { padding:6px 7px; text-align:left; font-size:9px; text-transform:uppercase; letter-spacing:.04em; }
-  td { padding:5px 7px; border-bottom:1px solid #eee; vertical-align:top; }
-  .foot { margin-top:20px; display:flex; justify-content:space-between; }
-  .sign { width:45%; text-align:center; }
-  .sign-line { border-top:1px solid #000; margin-top:38px; padding-top:4px; font-size:9px; text-transform:uppercase; }
-  .legend { margin-top:10px; font-size:9px; color:#555; }
-</style></head><body>
-<div class="hdr">
-  <h1>${KELAB.namaPendek}</h1>
-  <h2>Senarai Atlet Berdaftar</h2>
-</div>
-<div class="meta">
-  <div><strong>ACARA:</strong> ${props.namaAcara}<br>${hadInfo}</div>
-  <div style="text-align:right"><strong>DICETAK:</strong> ${tarikhCetak}</div>
-</div>
-${aktifFilter.length ? `<div class="filter-strip"><strong>Penapis aktif:</strong> ${aktifFilter.join(' &nbsp;·&nbsp; ')} &nbsp;(${list.length} daripada ${props.senarai.length} atlet)</div>` : ''}
-<div class="stat-strip">
-  <span class="lelaki">Lelaki: ${jumlahLelaki} atlet</span>
-  <span class="perempuan">Perempuan: ${jumlahPerempuan} atlet</span>
-  <span>Berbayar Yuran: <strong style="color:#166534">${jumlahBayar} atlet</strong></span>
-  ${jumlahBelum > 0 ? `<span class="belum">⚠ Belum Bayar: ${jumlahBelum} atlet</span>` : ''}
-</div>
-<table>
-  <thead><tr>
-    <th>No.</th><th>Nama Penuh</th><th>Bil. Orang</th><th>Umur</th><th>Gred</th>
-    <th>Penempatan</th><th>Saiz</th><th>Sukan</th><th>Pengangkutan</th><th>Status Yuran</th>
-  </tr></thead>
-  <tbody>${rows}</tbody>
-</table>
-${jumlahBelum > 0 ? '<div class="legend">* Baris berlatar merah: atlet belum menjelaskan yuran tahunan kelab.</div>' : ''}
-<div class="foot">
-  <div class="sign"><div class="sign-line">Disediakan oleh / Prepared by</div></div>
-  <div class="sign"><div class="sign-line">${KELAB.namaTandatangan}</div></div>
-</div>
-</body></html>`;
-
-  const win = window.open('', '_blank');
-  win.document.write(html);
-  win.document.close();
-  win.print();
-};
 </script>
 
 <style scoped>

@@ -103,19 +103,25 @@
           <select v-model="filterGred" class="bg-gray-50 border border-gray-200 text-gray-700 text-xs font-medium rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#0F4C3A]/20">
             <option value="">Semua Gred</option><option v-for="gred in senaraiGred" :key="gred" :value="gred">{{ gred }}</option>
           </select>
-          <select v-model="filterPotongan" class="bg-gray-50 border border-gray-200 text-gray-700 text-xs font-medium rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#0F4C3A]/20">
+          <select v-model="filterPotongan" @change="filterPotongan !== 'Bayar secara manual' && (filterManualBerbayar = false)" class="bg-gray-50 border border-gray-200 text-gray-700 text-xs font-medium rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#0F4C3A]/20">
             <option value="">Kaedah Potongan</option><option value="Potongan Biro angkasa">Biro Angkasa</option><option value="Bayar secara manual">Manual / FPX</option>
           </select>
         </div>
         <!-- Quick filter chips -->
         <div class="mt-2 flex flex-wrap gap-2">
-          <button @click="filterBelumBayar = !filterBelumBayar"
+          <button @click="filterBelumBayar = !filterBelumBayar; filterManualBerbayar = false"
             :class="['flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-lg border transition-all', filterBelumBayar ? 'bg-rose-50 text-rose-700 border-rose-300' : 'bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300 hover:text-gray-700']">
             <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             Belum Bayar Sahaja
             <span v-if="filterBelumBayar" class="bg-rose-600 text-white text-[8px] font-black px-1 py-px rounded-full leading-none">AKTIF</span>
           </button>
+          <button @click="tapisManualBerbayar" :aria-pressed="filterManualBerbayar"
+            :class="['flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-lg border transition-all', filterManualBerbayar ? 'bg-emerald-50 text-emerald-800 border-emerald-400' : 'bg-gray-50 text-gray-500 border-gray-200 hover:border-emerald-300 hover:text-emerald-700']">
+            Manual / FPX Sudah Bayar
+            <span v-if="filterManualBerbayar" class="bg-emerald-700 text-white text-[8px] font-black px-1 py-px rounded-full leading-none">AKTIF</span>
+          </button>
         </div>
+        <p v-if="filterManualBerbayar" class="mt-2 text-[11px] text-emerald-800">Ahli dengan bayaran yuran Manual / FPX atau transfer terus yang direkodkan dalam Pendapatan untuk tahun semasa.</p>
       </div>
 
       <p class="text-gray-400 text-[11px]">
@@ -815,6 +821,14 @@ const filterPenempatan = ref('');
 const filterGred = ref('');
 const filterPotongan = ref('');
 const filterBelumBayar = ref(false);
+const filterManualBerbayar = ref(false);
+const tapisManualBerbayar = () => {
+  filterManualBerbayar.value = !filterManualBerbayar.value;
+  if (filterManualBerbayar.value) {
+    filterBelumBayar.value = false;
+    filterPotongan.value = '';
+  }
+};
 const halamanSemasa = ref(1);
 const hadPerHalaman = 20;
 
@@ -993,7 +1007,8 @@ const ahliTertapis = computed(() => {
     const matchGred = !filterGred.value || a.gred_sspa === filterGred.value;
     const matchPotongan = !filterPotongan.value || a.jenis_potongan === filterPotongan.value;
     const matchBelumBayar = !filterBelumBayar.value || !a.is_paid;
-    return matchCarian && matchStatus && matchPenempatan && matchGred && matchPotongan && matchBelumBayar;
+    const matchManualBerbayar = !filterManualBerbayar.value || ((a.jenis_potongan === 'Bayar secara manual' || Number(a.bayar_manual_tahun_ini) === 1) && Number(a.is_paid) === 1);
+    return matchCarian && matchStatus && matchPenempatan && matchGred && matchPotongan && matchBelumBayar && matchManualBerbayar;
   });
 });
 
@@ -1041,7 +1056,7 @@ const ahliMengikutJawatan = (jawatan) =>
   ahliJawatankuasaTertapis.value.filter(a => a.jawatan_kelab === jawatan);
 
 // ── Watcher ──
-watch([carian, filterStatus, filterPenempatan, filterGred, filterPotongan, filterBelumBayar], () => { halamanSemasa.value = 1; });
+watch([carian, filterStatus, filterPenempatan, filterGred, filterPotongan, filterBelumBayar, filterManualBerbayar], () => { halamanSemasa.value = 1; });
 
 // ── Badge helpers ──
 const badgeStatus = (s) => {
@@ -1311,7 +1326,9 @@ const cetakAhliPenempatan = () => {
   const filterInfo = [
     filterStatus.value ? `Status: ${filterStatus.value}` : '',
     filterGred.value ? `Gred: ${filterGred.value}` : '',
+    filterPotongan.value ? `Kaedah: ${filterPotongan.value}` : '',
     filterBelumBayar.value ? 'Belum bayar sahaja' : '',
+    filterManualBerbayar.value ? 'Manual / FPX sudah bayar (yuran tahun semasa)' : '',
   ].filter(Boolean).join(' · ');
 
   const html = `<!DOCTYPE html>

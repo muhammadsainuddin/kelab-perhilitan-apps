@@ -1320,11 +1320,11 @@
                 <template v-if="formEdit.jenis_aliran === 'MASUK'">
                   <div class="flex gap-4 py-1">
                     <label class="flex items-center gap-1.5 text-[11px] font-medium text-gray-700 cursor-pointer">
-                      <input type="radio" :value="false" v-model="editMasukDariAhli" class="accent-[#0F4C3A]" />
+                      <input type="radio" :value="false" v-model="editMasukDariAhli" @change="tukarSumberEdit" class="accent-[#0F4C3A]" />
                       Nama Bebas
                     </label>
                     <label class="flex items-center gap-1.5 text-[11px] font-medium text-gray-700 cursor-pointer">
-                      <input type="radio" :value="true" v-model="editMasukDariAhli" class="accent-[#0F4C3A]" />
+                      <input type="radio" :value="true" v-model="editMasukDariAhli" @change="tukarSumberEdit" class="accent-[#0F4C3A]" />
                       Ahli Kelab
                     </label>
                   </div>
@@ -2231,10 +2231,10 @@ const ralatFailEdit      = ref('');
 const logEdit            = ref([]);
 const loadingLog         = ref(false);
 
-watch(editMasukDariAhli, () => {
+const tukarSumberEdit = () => {
   formEdit.value.no_kp_pihak      = '';
   formEdit.value.penerima_bayaran = '';
-});
+};
 
 // Sumbangan MAKSWIP
 const showFormSumbangan       = ref(false);

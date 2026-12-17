@@ -79,7 +79,8 @@
               </option>
             </select>
             <input v-else v-model.trim="form.penerima_bayaran" type="text" maxlength="255" placeholder="Contoh: Jabatan PERHILITAN / Syarikat ABC" class="field-input" />
-            <p class="mt-1 text-[9px] text-gray-400">Boleh dikosongkan untuk kutipan kolektif.</p>
+            <p v-if="adalahYuran" class="mt-2 rounded-lg bg-emerald-50 p-3 text-[11px] text-emerald-800">{{ sumberAhli ? 'Bayaran transfer terus dipaut kepada ahli yang dipilih. Status yuran dikemas kini automatik selepas disimpan. Tahun yuran mengikut tahun tarikh transaksi.' : 'Nama bebas digunakan untuk kutipan kolektif. Pilih Ahli kelab untuk merekod bayaran yuran individu dan mengemas kini statusnya secara automatik.' }}</p>
+            <p v-else class="mt-1 text-[9px] text-gray-400">Boleh dikosongkan untuk kutipan kolektif.</p>
           </div>
 
           <div>
@@ -237,6 +238,8 @@ const acaraAktif = computed(() => senaraiAcara.value.filter(item => item.status 
 const pilihanTahun = computed(() => Array.from({ length: 7 }, (_, index) => new Date().getFullYear() - index));
 const jumlahHalaman = computed(() => Math.max(1, Math.ceil(meta.value.total / PAD_LIMIT)));
 const namaKategoriDipilih = computed(() => labelKategori(form.value.kategori));
+const adalahYuran = computed(() => form.value.kategori === 'YURAN');
+watch(adalahYuran, value => { if (value) sumberAhli.value = true; }, { immediate: true });
 
 watch(sumberAhli, () => {
   form.value.no_kp_pihak = '';
@@ -332,11 +335,11 @@ const simpanPendapatan = async () => {
 
     const { data } = await api.post('/admin/kewangan/rekod', dataBorang);
     if (data.success) {
-      toast.sukses('Rekod pendapatan berjaya disimpan.');
+      toast.sukses(data.message || 'Rekod pendapatan berjaya disimpan.');
       const kategoriSediaAda = form.value.kategori;
       const tahunRekod = Number(form.value.tarikh.slice(0, 4));
       form.value = { ...borangKosong(), kategori: kategoriSediaAda };
-      sumberAhli.value = false;
+      sumberAhli.value = kategoriSediaAda === 'YURAN';
       dokumen.value = [];
       ralatDokumen.value = '';
       tahunPilihan.value = tahunRekod;

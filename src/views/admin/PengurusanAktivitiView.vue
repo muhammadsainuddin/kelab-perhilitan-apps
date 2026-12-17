@@ -1,4 +1,4 @@
-﻿
+
 <template>
   <div class="w-full space-y-6">
 
@@ -161,7 +161,7 @@
                           'bg-blue-50 text-blue-700': acara.jenis_acara === 'KEBAJIKAN',
                           'bg-violet-50 text-violet-700': acara.jenis_acara === 'SOSIAL',
                           'bg-amber-50 text-amber-700': acara.jenis_acara === 'MESYUARAT'
-                        }">{{ acara.jenis_acara }}</span>
+                        }">{{ labelKategoriAcara(acara) }}</span>
                       <span v-if="acara.lokasi" class="text-[11px] text-gray-400 truncate max-w-36">{{ acara.lokasi }}</span>
                     </div>
                   </div>
@@ -303,7 +303,7 @@
                         'bg-blue-400/20 text-blue-200 border-blue-400/30': acaraDipilihDetail.jenis_acara === 'KEBAJIKAN',
                         'bg-violet-400/20 text-violet-200 border-violet-400/30': acaraDipilihDetail.jenis_acara === 'SOSIAL',
                         'bg-amber-400/20 text-amber-200 border-amber-400/30': acaraDipilihDetail.jenis_acara === 'MESYUARAT'
-                      }">{{ acaraDipilihDetail.jenis_acara }}</span>
+                      }">{{ labelKategoriAcara(acaraDipilihDetail) }}</span>
                     <span v-if="acaraDipilihDetail.status === 'AKTIF'"
                       class="inline-flex items-center gap-1.5 text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider bg-emerald-500/25 text-emerald-200 border border-emerald-500/35">
                       <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"/>Aktif
@@ -397,6 +397,26 @@
                     </div>
                   </div>
 
+                  <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 space-y-3 text-sm text-gray-700">
+                    <h4 class="text-xs font-black text-emerald-800 uppercase tracking-wide">Tetapan Penyertaan</h4>
+                    <p><strong>Bayaran:</strong> {{ acaraDipilihDetail.kaedah_bayaran === 'PERCUMA' || !acaraDipilihDetail.kaedah_bayaran ? 'Percuma' : `${acaraDipilihDetail.kaedah_bayaran === 'TOYYIBPAY_FPX' ? 'FPX ToyyibPay' : 'QR manual'} · RM${Number(acaraDipilihDetail.harga_seorang).toFixed(2)} seorang` }}</p>
+                    <p v-if="acaraDipilihDetail.kaedah_bayaran === 'TOYYIBPAY_FPX'" class="text-xs">Bayaran perbankan dalam talian melalui ToyyibPay mengikut bilangan peserta. Tiada resit manual diperlukan.</p>
+
+                    <template v-if="acaraDipilihDetail.kaedah_bayaran === 'QR_MANUAL'">
+                      <p><strong>Penerima:</strong> {{ acaraDipilihDetail.nama_penerima }}</p>
+                      <img v-if="acaraDipilihDetail.qr_bayaran" :src="`${apiBase}/uploads/images/${acaraDipilihDetail.qr_bayaran}`" alt="QR bayaran acara" class="w-44 h-44 object-contain bg-white rounded-xl p-2">
+                      <p v-if="acaraDipilihDetail.arahan_bayaran" class="whitespace-pre-line">{{ acaraDipilihDetail.arahan_bayaran }}</p>
+                      <p class="text-xs">Tempoh resit: {{ acaraDipilihDetail.tempoh_bayaran_jam }} jam selepas daftar<span v-if="acaraDipilihDetail.tarikh_akhir_resit"> ? Tarikh akhir: {{ formatTarikh(acaraDipilihDetail.tarikh_akhir_resit) }}</span></p>
+                    </template>
+                    <p class="text-xs">Yuran tahunan: {{ Number(acaraDipilihDetail.wajib_yuran_tahunan ?? 1) ? 'Wajib selesai' : 'Tidak diwajibkan' }} ? Saiz tshirt: {{ Number(acaraDipilihDetail.perlu_saiz_baju) ? 'Wajib diisi' : 'Tidak diwajibkan' }}</p>
+                    <p v-if="acaraDipilihDetail.nama_urusetia"><strong>Urusetia:</strong> {{ acaraDipilihDetail.nama_urusetia }}</p>
+                    <div v-if="safeArr(acaraDipilihDetail.senarai_aktiviti).length">
+                      <p class="font-bold mb-1">Aktiviti</p>
+                      <ol class="list-decimal pl-5 space-y-1"><li v-for="aktiviti in safeArr(acaraDipilihDetail.senarai_aktiviti)" :key="aktiviti">{{ aktiviti }}</li></ol>
+                    </div>
+                    <p v-if="acaraDipilihDetail.pakej_peserta" class="whitespace-pre-line"><strong>Pakej peserta:</strong> {{ acaraDipilihDetail.pakej_peserta }}</p>
+                  </div>
+
                   <!-- SUKAN LIST -->
                   <div v-if="acaraDipilihDetail.jenis_acara === 'SUKAN' && safeArr(acaraDipilihDetail.senarai_sukan).length > 0"
                     class="bg-gray-50 border border-gray-100 rounded-2xl overflow-hidden">
@@ -441,6 +461,7 @@
               <div class="p-4 border-t border-gray-100 shrink-0">
                 <div class="grid grid-cols-2 gap-2.5">
 
+                  <button @click="acaraAktiviti = acaraDipilihDetail; acaraDipilihDetail = null" class="col-span-2 py-3 rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-black text-sm">Peserta Acara &amp; Sukaneka</button>
                   <!-- Senarai Peserta -->
                   <button @click="paparkanPeserta(acaraDipilihDetail); acaraDipilihDetail = null"
                     class="flex flex-col items-center justify-center gap-1.5 py-3.5 rounded-2xl text-white font-black transition-all active:scale-[0.97] shadow-sm"
@@ -448,7 +469,7 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                     </svg>
-                    <span class="text-xs">Senarai Peserta</span>
+                    <span class="text-xs">Peserta Acara &amp; Bayaran</span>
                   </button>
 
                   <!-- Kemaskini -->
@@ -498,7 +519,7 @@
       @disimpan="onAcaraDisimpan"
     />
 
-    <ModalSenaraiPeserta
+    <ModalSenaraiPeserta :kaedah-bayaran="kaedahBayaranDipilih"
       :show="paparanModalPeserta"
       :namaAcara="namaAcaraDipilih"
       :acaraId="acaraIdPeserta"
@@ -507,7 +528,11 @@
       :senarai="senaraiPeserta"
       @tutup="paparanModalPeserta = false"
       @pesertaDitambah="onPesertaDitambah"
+      @daftar-peserta="tabAktiviti = 'daftar'; acaraAktiviti = senaraiAcara.find(a => Number(a.id) === Number(acaraIdPeserta)) || null"
+      @lihat-aktiviti="acaraAktiviti = senaraiAcara.find(a => Number(a.id) === Number(acaraIdPeserta)) || null"
     />
+
+    <PanelAktivitiAcara :show="!!acaraAktiviti" :acara="acaraAktiviti" :tab-awal="tabAktiviti" admin @tutup="acaraAktiviti = null; tabAktiviti = 'laporan'" @berubah="muatNaikAcara(); onPesertaDitambah()" />
 
     <PanelKontinjenSukan
       :show="paparanPanel"
@@ -519,10 +544,12 @@
 </template>
 
 <script setup>
+import { labelKategoriAcara } from '../../utils/acaraKategori';
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import ModalBorangAcara from '../../components/aktiviti/ModalBorangAcara.vue';
 import ModalSenaraiPeserta from '../../components/aktiviti/ModalSenaraiPeserta.vue';
+import PanelAktivitiAcara from '../../components/aktiviti/PanelAktivitiAcara.vue';
 import PanelKontinjenSukan from '../../components/aktiviti/PanelKontinjenSukan.vue';
 import { useToast } from '../../composables/useToast';
 
@@ -540,6 +567,8 @@ const paparanModalBorang = ref(false);
 const paparanModalPeserta = ref(false);
 const paparanPanel = ref(false);
 const acaraDipilihDetail = ref(null);
+const acaraAktiviti = ref(null);
+const tabAktiviti = ref('laporan');
 
 // CARIAN & FILTER
 const carian = ref('');
@@ -550,6 +579,7 @@ const modEdit = ref(false);
 const idAcaraDipilih = ref(null);
 const namaAcaraDipilih = ref('');
 const hadPesertaDipilih = ref(null);
+const kaedahBayaranDipilih = ref('PERCUMA');
 const acaraIdPeserta = ref(null);
 const senaraiSukanDipilih = ref([]);
 const formEditAsal = ref(null);
@@ -618,6 +648,7 @@ const bukaBorangEdit = (acara) => {
   idAcaraDipilih.value = acara.id;
   const isoDate = (d) => d ? d.substring(0, 10) : '';
   formEditAsal.value = {
+    ...acara,
     nama_acara: acara.nama_acara,
     jenis_acara: acara.jenis_acara,
     keterangan: acara.keterangan || '',
@@ -661,6 +692,7 @@ const padamAcaraId = async (id) => {
 const paparkanPeserta = async (acara) => {
   namaAcaraDipilih.value = acara.nama_acara;
   hadPesertaDipilih.value = acara.had_peserta ?? null;
+  kaedahBayaranDipilih.value = acara.kaedah_bayaran || 'PERCUMA';
   acaraIdPeserta.value = acara.id;
   senaraiSukanDipilih.value = safeArr(acara.senarai_sukan);
   try {
