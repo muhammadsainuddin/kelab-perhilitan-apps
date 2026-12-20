@@ -54,10 +54,10 @@
           <p v-if="!profil.yuran_tertunggak" class="text-[11px] font-medium leading-relaxed"
             style="color: rgba(149,213,178,0.7);">
             Keahlian anda aktif. Akses penuh bagi modul bantuan kebajikan dan pendaftaran acara dibuka sehingga
-            <strong class="text-white font-black">31 Disember {{ tahunSemasa }}</strong>.
+            <strong class="text-white font-black">akhir {{ namaBulan[bulanDibayar - 1] }} {{ tahunSemasa }}</strong>.
           </p>
           <p v-else class="text-[11px] font-medium leading-relaxed" style="color: rgba(252,165,165,0.7);">
-            Fungsi pendaftaran acara dan permohonan bantuan disekat sementara sehingga yuran tahunan diselesaikan.
+            Pendaftaran acara dan permohonan bantuan disekat sehingga yuran bulan semasa dijelaskan.
           </p>
         </div>
       </div>
@@ -100,13 +100,13 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
           </svg>
-          <span>{{ toyyibpayAktif ? 'Cuba Bayar Semula' : 'ToyyibPay Ditutup' }}</span>
+          <span>{{ toyyibpayAktif ? `Cuba Bayar Semula (${pendingTx.tempoh_bulan ?? 12} bulan)` : 'ToyyibPay Ditutup' }}</span>
         </template>
       </button>
     </div>
 
     <!-- INVOICE CARD -->
-    <div v-if="profil.yuran_tertunggak && !hasPendingTx"
+    <div v-if="profil.no_kp && pilihanBulan.length && !hasPendingTx"
       class="rounded-3xl overflow-hidden bg-white"
       style="border: 1px solid #F1F5F9; box-shadow: 0 2px 16px rgba(15,23,42,0.06);">
       <div class="px-5 py-4 flex items-center justify-between" style="border-bottom: 1px solid #F1F5F9; background: #F8FAFC;">
@@ -122,13 +122,27 @@
 
       <div class="p-5 space-y-3">
         <div class="space-y-2.5">
-          <div class="flex justify-between items-center">
-            <span class="text-[10px] font-bold uppercase tracking-wide" style="color: #94a3b8;">Tempoh Sesi</span>
-            <span class="text-[11px] font-black uppercase" style="color: #0F172A;">Jan – Dis {{ tahunSemasa }}</span>
-          </div>
+          <fieldset :disabled="isProcessing">
+            <legend class="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-600">Tempoh bayaran FPX</legend>
+            <div class="grid grid-flow-col auto-cols-fr gap-2">
+              <label v-for="bulan in pilihanBulan" :key="bulan" class="cursor-pointer">
+                <input type="radio" name="tempoh" class="peer sr-only" v-model="tempohBulan" :value="bulan" />
+                <span class="block rounded-xl border border-slate-200 py-3 text-center text-[11px] font-bold text-slate-600 peer-checked:bg-[#081C15] peer-checked:text-[#95D5B2] peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">
+                  {{ bulan }} bulan
+                </span>
+              </label>
+            </div>
+          </fieldset>
+          <p class="text-[11px] font-semibold text-slate-600" aria-live="polite">
+            {{ bulanDibayar }} daripada 12 bulan dibayar. Bayaran ini meliputi
+            <strong>{{ namaBulan[bulanDibayar] }} – {{ namaBulan[bulanDibayar + tempohBulan - 1] }} {{ tahunSemasa }}</strong>.
+          </p>
+          <p v-if="bulanDibayar + tempohBulan < bulanSemasa" class="text-[11px] font-semibold text-amber-800">
+            Selepas bayaran ini, yuran masih tertunggak sehingga {{ namaBulan[bulanSemasa - 1] }}.
+          </p>
           <div class="flex justify-between items-center">
             <span class="text-[10px] font-bold uppercase tracking-wide" style="color: #94a3b8;">Kadar Bulanan</span>
-            <span class="text-[11px] font-black font-mono" style="color: #0F172A;">RM {{ kadarYuranBulanan.toFixed(2) }} × 12 Bulan</span>
+            <span class="text-[11px] font-black font-mono" style="color: #0F172A;">RM {{ kadarYuranBulanan.toFixed(2) }} × {{ tempohBulan }} bulan</span>
           </div>
         </div>
 
@@ -446,7 +460,10 @@ const lihatResit = (tx) => {
 };
 const sejarahBayaran = ref([]);
 const isProcessing   = ref(false);
-const tahunSemasa    = new Date().getFullYear();
+const tarikhMalaysia = new Date(Date.now() + 8 * 60 * 60 * 1000);
+const tahunSemasa = tarikhMalaysia.getUTCFullYear();
+const bulanSemasa = tarikhMalaysia.getUTCMonth() + 1;
+const namaBulan = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
 let autoPollInterval = null;
 let jamCountdown     = null;
 const waktuSekarang  = ref(Date.now());
@@ -634,13 +651,17 @@ const kadarYuranBulanan = computed(() => {
   return 5.00;
 });
 
-const jumlahPerluBayar = computed(() => kadarYuranBulanan.value * 12);
+const bulanDibayar = computed(() => Math.min(12, Number(profil.value.bulan_yuran_dibayar ?? (profil.value.yuran_tertunggak ? 0 : 12))));
+const pilihanBulan = computed(() => [3, 6, 9, 12].filter(bulan => bulan + bulanDibayar.value <= 12));
+const tempohBulan = ref(12);
+const jumlahPerluBayar = computed(() => Math.round(kadarYuranBulanan.value * 100) * tempohBulan.value / 100);
 const hasPendingTx = computed(() => sejarahBayaran.value.some(tx => tx.status === 'PENDING'));
 
 const fetchProfil = async () => {
   try {
     const res = await api.get('/user/profil');
     profil.value = res.data.data;
+    tempohBulan.value = pilihanBulan.value.at(-1) ?? 0;
   } catch (e) { console.error(e); }
 };
 
@@ -696,8 +717,7 @@ const bayarYuran = async () => {
   try {
     const response = await api.post('/bayaran/cipta-bil', {
       jenis_bayaran: 'YURAN',
-      keterangan: `Yuran Tahunan Sesi ${tahunSemasa}`,
-      amaun: jumlahPerluBayar.value
+      tempoh_bulan: pendingTx.value ? (pendingTx.value.tempoh_bulan ?? 12) : tempohBulan.value
     });
     if (response.data.success && response.data.bill_url) {
       window.location.href = response.data.bill_url;
