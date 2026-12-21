@@ -20,10 +20,11 @@
         <form v-else @submit.prevent="daftar" class="space-y-4">
           <div class="rounded-xl bg-emerald-50 p-4 space-y-1"><div class="flex items-start justify-between gap-2"><h4 class="font-bold text-emerald-900">{{ ahli.nama_pegawai }}</h4><button type="button" @click="tukarAhli" :disabled="busy || syncing" class="text-xs font-bold text-emerald-800 underline">Tukar ahli</button></div><p class="text-xs text-emerald-800">{{ ahli.penempatan || 'PTJ belum ditetapkan' }}</p><p v-if="!Number(ahli.is_paid)" class="text-xs text-amber-800">Yuran tahunan ahli belum selesai. Pendaftaran ini dibuat oleh urusetia.</p></div>
           <h4 class="font-bold">2. Maklumat peserta yang hadir</h4>
+          <UkuranBajuKids v-if="wajibSaiz(acara)" />
           <fieldset v-for="(p,index) in peserta" :key="p.key" class="border border-slate-200 rounded-xl p-4 space-y-3">
             <legend class="text-sm font-bold px-1">{{ index === 0 ? 'Ahli yang dipilih' : `Peserta ${index+1}` }}</legend>
             <p v-if="index === 0" class="text-sm font-bold text-slate-800">{{ ahli.nama_pegawai }}</p><label v-else class="block text-sm font-semibold">Nama penuh *<input v-model="p.nama" maxlength="150" required class="field mt-1"></label>
-            <div class="grid sm:grid-cols-3 gap-3"><label v-if="index > 0" class="text-sm font-semibold">Hubungan *<select v-model="p.hubungan" required class="field mt-1"><option v-for="h in ['Pasangan','Anak','Tetamu','Ahli']" :key="h" :value="h">{{ h }}</option></select></label><label class="text-sm font-semibold">Umur pada hari acara<input v-model="p.umur" type="number" min="0" max="120" step="1" class="field mt-1" placeholder="Tahun"></label><label v-if="Number(acara?.perlu_saiz_baju)" class="text-sm font-semibold">Saiz baju *<select v-model="p.saiz_baju" required class="field mt-1"><option value="">Pilih saiz</option><option v-for="size in saizBajuAcara" :key="size" :value="size">{{ /^\d+$/.test(size) ? `Kanak-kanak ${size}` : size }}</option></select></label></div>
+            <div class="grid sm:grid-cols-3 gap-3"><label v-if="index > 0" class="text-sm font-semibold">Hubungan *<select v-model="p.hubungan" required class="field mt-1"><option v-for="h in ['Pasangan','Anak','Tetamu','Ahli']" :key="h" :value="h">{{ h }}</option></select></label><label class="text-sm font-semibold">Umur pada hari acara<input v-model="p.umur" type="number" min="0" max="120" step="1" class="field mt-1" placeholder="Tahun"></label><PilihSaizBaju v-if="wajibSaiz(acara)" v-model="p.saiz_baju" /></div>
             <button v-if="index > 0" type="button" @click="peserta.splice(index,1)" :disabled="busy || syncing" class="text-xs text-rose-700 font-bold">Buang peserta ini</button>
           </fieldset>
           <button type="button" @click="tambah" :disabled="busy || syncing || peserta.length >= 100" class="secondary">+ Tambah pasangan / anak / tetamu</button>
@@ -41,7 +42,10 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import api from '../../services/api';
-import { saizBajuAcara, wangAcara, statusPendaftaranAcara } from '../../utils/acaraBayaran.js';
+import PilihSaizBaju from './PilihSaizBaju.vue';
+import UkuranBajuKids from './UkuranBajuKids.vue';
+import { wajibSaiz, saizSah, saizBajuAcara } from '../../utils/acaraSaiz.js';
+import { wangAcara, statusPendaftaranAcara } from '../../utils/acaraBayaran.js';
 const props=defineProps({acara:{type:Object,required:true},syncing:Boolean});
 const emit=defineEmits(['disimpan','urus','laporan','sibuk']);
 const carian=ref(''),hasil=ref([]),ahli=ref(null),peserta=ref([]),sukanDipilih=ref([]),catatan=ref(''),disimpan=ref(null);
@@ -52,7 +56,7 @@ const acaraSelesai=computed(()=>!['AKTIF','TUTUP'].includes(props.acara?.status)
 const harga=computed(()=>props.acara.kaedah_bayaran==='PERCUMA'?0:Number(props.acara.harga_seorang||0));
 const jumlah=computed(()=>Math.round(harga.value*100)*peserta.value.length/100);
 const sukan=computed(()=>{if(props.acara.jenis_acara!=='SUKAN')return [];try{const value=props.acara.senarai_sukan;const list=Array.isArray(value)?value:JSON.parse(value||'[]');return Array.isArray(list)?list:[];}catch{return [];}});
-const bolehDaftar=computed(()=>ahli.value&&peserta.value.length>0&&peserta.value.every((p,i)=>(i===0||p.nama.trim())&&(!Number(props.acara.perlu_saiz_baju)||p.saiz_baju))&&(!sukan.value.length||sukanDipilih.value.length));
+const bolehDaftar=computed(()=>ahli.value&&peserta.value.length>0&&peserta.value.every((p,i)=>(i===0||p.nama.trim())&&(!wajibSaiz(props.acara) || saizBajuAcara.includes(p.saiz_baju)))&&(!sukan.value.length||sukanDipilih.value.length));
 const cari=async()=>{
   clearTimeout(timer);const query=carian.value.trim();const version=++searchVersion;
   if(query.length<2){hasil.value=[];searched.value=false;searching.value=false;return;}
@@ -63,7 +67,7 @@ const cari=async()=>{
 };
 const jadualCari=()=>{clearTimeout(timer);searchVersion++;searching.value=false;hasil.value=[];searched.value=false;timer=setTimeout(cari,350);};
 const baru=()=>({key:crypto.randomUUID(),nama:'',hubungan:'Anak',umur:'',saiz_baju:''});
-const pilih=p=>{clearTimeout(timer);searchVersion++;if(Number(p.sudah_daftar)){emit('urus',p.pendaftaran_id);return;}ahli.value=p;peserta.value=[{...baru(),nama:p.nama_pegawai,hubungan:'Ahli',saiz_baju:saizBajuAcara.includes(p.saiz_baju)?p.saiz_baju:''}];error.value='';};
+const pilih=p=>{clearTimeout(timer);searchVersion++;if(Number(p.sudah_daftar)){emit('urus',p.pendaftaran_id);return;}ahli.value=p;peserta.value=[{...baru(),nama:p.nama_pegawai,hubungan:'Ahli',saiz_baju:saizSah(p.saiz_baju)}];error.value='';};
 const tambah=()=>{if(peserta.value.length<100)peserta.value.push(baru());};
 const pilihSukan=nama=>{sukanDipilih.value=Number(props.acara.benarkan_pelbagai_sukan)?sukanDipilih.value.includes(nama)?sukanDipilih.value.filter(s=>s!==nama):[...sukanDipilih.value,nama]:[nama];};
 const tukarAhli=()=>{ahli.value=null;peserta.value=[];sukanDipilih.value=[];error.value='';hasil.value=[];searched.value=false;};

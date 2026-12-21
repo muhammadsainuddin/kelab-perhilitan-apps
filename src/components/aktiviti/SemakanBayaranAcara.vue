@@ -1,8 +1,8 @@
 <template>
   <Teleport to="body">
-    <div v-if="peserta" class="fixed inset-0 z-[100010] bg-black/60 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-label="Semakan bayaran acara">
-      <div class="w-full max-w-3xl max-h-[95dvh] flex flex-col bg-white rounded-2xl overflow-hidden">
-        <header class="p-4 border-b flex justify-between gap-3"><div><h3 class="font-black">Bayaran &amp; peserta acara</h3><p class="text-sm text-gray-500">{{ peserta.nama_pegawai }}</p></div><button @click="emit('tutup')" :disabled="busy" aria-label="Tutup semakan" class="p-2 bg-gray-100 rounded-xl">✕</button></header>
+    <div v-if="peserta" class="admin-dialog fixed inset-0 z-[100010] flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-label="Semakan bayaran acara">
+      <div class="w-full dialog-wide flex flex-col bg-white rounded-2xl overflow-hidden">
+        <header class="p-4 border-b flex justify-between gap-3"><div><h3 class="dialog-title font-black">Bayaran &amp; peserta acara</h3><p class="text-sm text-gray-500">{{ peserta.nama_pegawai }}</p></div><button @click="emit('tutup')" :disabled="busy" aria-label="Tutup semakan" class="p-2 bg-gray-100 rounded-xl">✕</button></header>
         <div class="p-5 space-y-4 overflow-y-auto">
           <p v-if="error" role="alert" class="rounded-xl bg-rose-50 text-rose-800 p-3 text-sm">{{ error }}</p>
           <p class="font-bold text-emerald-800">{{ statusPendaftaranAcara(peserta.status_bayaran || 'PERCUMA') }} · {{ wangAcara(peserta.jumlah_bayaran) }}</p>

@@ -1,8 +1,8 @@
 <template>
   <Teleport to="body">
-    <div v-if="show" class="fixed inset-0 z-[100010] bg-slate-50 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="aktiviti-panel-tajuk">
+    <div v-if="show" :class="{ 'admin-pane': admin }" class="fixed inset-0 z-[100010] bg-slate-50 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="aktiviti-panel-tajuk">
       <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex justify-between items-start gap-3 shrink-0">
-        <div><p class="text-xs font-bold text-emerald-700">{{ admin ? 'Peserta acara & sukaneka' : 'Pendaftaran & aktiviti saya' }}</p><h2 id="aktiviti-panel-tajuk" class="text-lg font-black text-slate-900">{{ acara?.nama_acara }}</h2><p class="text-xs text-slate-500 mt-1">Pendaftaran acara merangkumi kehadiran keluarga. Penyertaan permainan adalah pilihan.</p></div>
+        <div><p class="text-xs font-bold text-emerald-700">{{ admin ? (tab === 'laporan' ? 'Laporan Acara' : 'Peserta acara & sukaneka') : 'Pendaftaran & aktiviti saya' }}</p><h2 id="aktiviti-panel-tajuk" class="dialog-title text-lg font-black text-slate-900">{{ acara?.nama_acara }}</h2><p v-if="!admin || tab !== 'laporan'" class="text-xs text-slate-500 mt-1">Pendaftaran acara merangkumi kehadiran keluarga. Penyertaan permainan adalah pilihan.</p></div>
         <button type="button" @click="$emit('tutup')" :disabled="busy || daftarBusy" class="secondary shrink-0" aria-label="Tutup aktiviti">Tutup</button>
       </header>
       <main class="overflow-y-auto flex-1 p-4 sm:p-6"><div class="max-w-5xl mx-auto space-y-5">
@@ -21,7 +21,7 @@
               <button type="button" @click="run(muat)" :disabled="busy || daftarBusy" class="secondary ml-auto">Muat semula</button>
             </nav>
             <DaftarPesertaAdmin v-if="tab === 'daftar'" :acara="acara" :syncing="busy" @sibuk="daftarBusy = $event" @disimpan="pesertaDidaftar" @urus="urusPesertaBaru" @laporan="tab = 'laporan'" />
-            <LaporanPesertaAcara v-if="tab === 'laporan'" :data="data" :acara="acara" @urus="id => urusPendaftaran(data.pendaftaran.find(p => Number(p.id) === Number(id)))" />
+            <LaporanPesertaAcara v-if="tab === 'laporan'" :data="data" :acara="acara" @sukan="$emit('sukan')" @saiz-disimpan="run(muat); emit('berubah')" @sibuk="daftarBusy = $event" @urus="id => urusPendaftaran(data.pendaftaran.find(p => Number(p.id) === Number(id)))" />
             <section v-if="tab === 'peserta'" class="space-y-3">
               <div class="card space-y-3"><h3 class="font-black">Siapa berdaftar untuk {{ acara?.kategori_acara === 'HARI_KELUARGA' ? 'Hari Keluarga' : 'acara ini' }}?</h3><p class="text-xs text-slate-500">Senarai ini merangkumi peserta yang hadir walaupun tidak menyertai sukaneka. Semak status bayaran pada setiap pendaftaran.</p>
                 <div class="grid sm:grid-cols-2 gap-3"><label class="text-sm font-semibold">Cari peserta / pendaftar<input v-model="carianPeserta" type="search" class="field mt-1" placeholder="Nama ahli atau ahli keluarga"></label><label class="text-sm font-semibold">Penyertaan permainan<select v-model="filterPermainan" class="field mt-1"><option value="semua">Semua pendaftaran</option><option value="ada">Ada peserta permainan</option><option value="tiada">Belum menyertai permainan</option></select></label></div>
@@ -102,19 +102,21 @@
 </template>
 
 <script setup>
+import { useAdminConfirm } from '../../composables/useAdminConfirm';
+const confirmAdmin = useAdminConfirm();
 import { ref, computed, watch, nextTick } from 'vue';
 import api from '../../services/api';
 import LaporanPesertaAcara from './LaporanPesertaAcara.vue';
 import DaftarPesertaAdmin from './DaftarPesertaAdmin.vue';
 import { statusPendaftaranAcara } from '../../utils/acaraBayaran';
 const props = defineProps({ show: Boolean, acara: Object, admin: Boolean, tabAwal: { type:String, default:'laporan' } });
-const emit = defineEmits(['tutup','berubah']);
+const emit = defineEmits(['tutup','berubah','sukan']);
 const daftarBusy = ref(false);
 const data = ref(null), loading = ref(false), busy = ref(false), error = ref(''), message = ref('');
 const registrationId = ref(null), ages = ref({}), selections = ref({});
 const tab = ref('laporan'), carianPeserta = ref(''), filterPermainan = ref('semua'), carianAktiviti = ref('');
 const editUmur = ref(false), editingActivityId = ref(null);
-const tabs = [{id:'daftar',label:'+ Daftar peserta'}, {id:'laporan',label:'Laporan & cetak'}, {id:'peserta',label:'Keluarga & pendaftaran'}, {id:'aktiviti',label:'Peserta sukaneka & aktiviti'}, {id:'tetapan',label:'Tambah / tetapan aktiviti'}];
+const tabs = [{id:'daftar',label:'+ Daftar peserta'}, {id:'laporan',label:'Laporan Acara'}, {id:'peserta',label:'Keluarga & pendaftaran'}, {id:'aktiviti',label:'Peserta sukaneka & aktiviti'}, {id:'tetapan',label:'Tambah / tetapan aktiviti'}];
 const defaults = () => ({ nama: '', jenis: 'INDIVIDU', umur_min: 0, umur_max: 120, kuota: 100, saiz_pasukan: 8, masa: '', lokasi: '', catatan: '', status: 'BUKA' });
 const form = ref(defaults());
 const base = computed(() => `/acara/${props.admin ? 'admin/' : ''}${props.acara?.id}/aktiviti`);
@@ -168,8 +170,8 @@ const simpanAktiviti = () => run(async () => { const id = form.value.id; await a
 const simpanUmur = () => run(async () => { await api.put(`${base.value}/umur`, { penyertaan_id: registrationId.value, peserta: roster.value.map(p => ({ id: p.id, umur: ages.value[p.id] })) }); await muat(); editUmur.value = false; message.value = 'Umur peserta disimpan. Anda boleh memilih permainan yang layak.'; });
 const sertai = a => run(async () => { await api.put(`${base.value}/${a.id}/penyertaan`, { penyertaan_id: registrationId.value, peserta_ids: selections.value[a.id].ids, pasukan: selections.value[a.id].pasukan }); await muat(); editingActivityId.value = null; message.value = `Penyertaan ${a.nama} berjaya disimpan. Nama peserta tertera pada permainan ini.`; });
 const batalSunting = () => { sync(); editingActivityId.value = null; };
-const batalPenyertaan = a => { if (confirm(`Batalkan penyertaan keluarga ini untuk ${a.nama}? Pendaftaran acara kekal.`)) run(async () => { await api.put(`${base.value}/${a.id}/penyertaan`, { penyertaan_id: registrationId.value, peserta_ids: [] }); await muat(); editingActivityId.value = null; message.value = `Penyertaan ${a.nama} dibatalkan. Pendaftaran acara kekal.`; }); };
-const padam = a => { if (confirm(`Padam aktiviti "${a.nama}"?`)) run(async () => { await api.delete(`${base.value}/${a.id}`); if (form.value.id === a.id) resetForm(); await muat(); message.value = 'Aktiviti dipadam.'; }); };
+const batalPenyertaan = async a => { if (await confirmAdmin(`Batalkan penyertaan keluarga ini untuk ${a.nama}? Pendaftaran acara kekal.`)) run(async () => { await api.put(`${base.value}/${a.id}/penyertaan`, { penyertaan_id: registrationId.value, peserta_ids: [] }); await muat(); editingActivityId.value = null; message.value = `Penyertaan ${a.nama} dibatalkan. Pendaftaran acara kekal.`; }); };
+const padam = async a => { if (await confirmAdmin(`Padam aktiviti "${a.nama}"?`, 'Padam')) run(async () => { await api.delete(`${base.value}/${a.id}`); if (form.value.id === a.id) resetForm(); await muat(); message.value = 'Aktiviti dipadam.'; }); };
 const keputusan = (a,e,value) => run(async () => { try { await api.put(`${base.value}/${a.id}/keputusan`, { peserta_id: e.id, kedudukan: value || null }); message.value = 'Keputusan disimpan.'; } finally { await muat(); } });
 const layak = (a,p) => p.umur != null && Number(p.umur) >= Number(a.umur_min) && Number(p.umur) <= Number(a.umur_max);
 const hariIni = () => new Date(Date.now()+8*3600000).toISOString().slice(0,10);

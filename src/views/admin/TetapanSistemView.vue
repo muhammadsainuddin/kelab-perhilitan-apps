@@ -609,6 +609,8 @@
 </template>
 
 <script setup>
+import { useAdminConfirm } from '../../composables/useAdminConfirm';
+const confirmAdmin = useAdminConfirm();
 import { ref, computed, onMounted } from 'vue';
 import { useSettingsStore } from '../../stores/settings';
 import { useAuthStore } from '../../stores/auth';
@@ -630,7 +632,7 @@ const togglingToyyibpay   = ref(false);
 const togolToyyibpay = async () => {
   if (togglingToyyibpay.value) return;
   const nilaiBaru = toyyibpayAktif.value ? 0 : 1;
-  if (nilaiBaru === 0 && !confirm('Tutup ToyyibPay? Semua pembayaran baharu melalui FPX akan disekat.')) return;
+  if (nilaiBaru === 0 && !await confirmAdmin('Tutup ToyyibPay? Semua pembayaran baharu melalui FPX akan disekat.')) return;
 
   togglingToyyibpay.value = true;
   try {
@@ -647,7 +649,7 @@ const togolToyyibpay = async () => {
 const togolMaintenance = async () => {
   if (togglingMaintenance.value) return;
   const nilaiBaru = maintenanceAktif.value ? 0 : 1;
-  if (nilaiBaru === 1 && !confirm('Semua ahli akan TIDAK BOLEH menggunakan sistem. Teruskan?')) return;
+  if (nilaiBaru === 1 && !await confirmAdmin('Semua ahli akan TIDAK BOLEH menggunakan sistem. Teruskan?')) return;
   togglingMaintenance.value = true;
   try {
     await api.put('/settings/maintenance_mode', { nilai: nilaiBaru });
@@ -758,7 +760,7 @@ const simpanAcara = async () => {
 };
 
 const tutupAcara = async (id) => {
-  if (!confirm('Tandakan acara ini sebagai SELESAI? Ia tidak akan muncul dalam senarai pilihan transaksi baharu.')) return;
+  if (!await confirmAdmin('Tandakan acara ini sebagai SELESAI? Ia tidak akan muncul dalam senarai pilihan transaksi baharu.')) return;
   try {
     await api.put(`/admin/kewangan/acara-khas/${id}`, { status: 'SELESAI' });
     await muatAcara();

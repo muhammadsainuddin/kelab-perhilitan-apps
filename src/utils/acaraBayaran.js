@@ -2,7 +2,7 @@ export const statusPendaftaranAcara = status => ({
   PERCUMA: 'Pendaftaran disahkan', DISAHKAN: 'Bayaran disahkan', MENUNGGU_BAYARAN: 'Menunggu bayaran',
   MENUNGGU_SEMAKAN: 'Resit sedang disemak', DITOLAK: 'Resit perlu dibetulkan', TAMAT_TEMPOH: 'Tempoh bayaran tamat', BATAL: 'Pendaftaran dibatalkan'
 }[status] || status);
-export const saizBajuAcara = ['2XS','XS','S','M','L','XL','XXL','2XL','3XL','4XL','5XL','6XL','2','4','6','8','10','12','14','16'];
+export { saizBajuAcara } from './acaraSaiz.js';
 export const wangAcara = value => new Intl.NumberFormat('ms-MY', { style: 'currency', currency: 'MYR' }).format(Number(value) || 0);
 export async function simpanFailAcara(blob, filename) {
   const { Capacitor } = await import('@capacitor/core');

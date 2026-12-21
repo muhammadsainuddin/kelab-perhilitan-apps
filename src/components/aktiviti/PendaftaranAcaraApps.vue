@@ -66,6 +66,7 @@
               <p v-if="acara?.pakej_peserta" class="mt-1 whitespace-pre-line">{{ acara.pakej_peserta }}</p>
             </div>
             <p class="text-sm text-gray-500">Maklumat anda diambil daripada profil apps. Tambah peserta lain jika hadir bersama keluarga atau tetamu.</p>
+            <UkuranBajuKids v-if="wajibSaiz(acara)" />
             <fieldset v-for="(orang, index) in peserta" :key="orang.key" class="rounded-2xl border border-gray-200 p-4 space-y-3">
               <legend class="text-sm font-bold px-1">{{ index === 0 ? 'Anda (ahli)' : `Peserta ${index + 1}` }}</legend>
               <div v-if="index === 0" class="rounded-xl bg-emerald-50 p-3">
@@ -77,7 +78,7 @@
               <label class="block text-sm font-semibold">Umur pada hari acara<input v-model="orang.umur" type="number" min="0" max="120" step="1" class="field mt-1" placeholder="Tahun (untuk penyertaan permainan)"></label>
               <div class="grid grid-cols-2 gap-3">
                 <label v-if="index > 0" class="block text-sm font-semibold">Hubungan *<select v-model="orang.hubungan" class="field mt-1"><option v-for="hubungan in ['Ahli','Pasangan','Anak','Tetamu']" :key="hubungan">{{ hubungan }}</option></select></label>
-                <label v-if="Number(acara?.perlu_saiz_baju)" class="block text-sm font-semibold">Saiz tshirt *<select v-model="orang.saiz_baju" required class="field mt-1"><option value="">Pilih saiz</option><option v-for="saiz in saizBajuAcara" :key="saiz" :value="saiz">{{ /^\d+$/.test(saiz) ? `Kanak-kanak ${saiz}` : saiz }}</option></select></label>
+                <PilihSaizBaju v-if="wajibSaiz(acara)" v-model="orang.saiz_baju" />
               </div>
               <button v-if="index > 0" type="button" @click="peserta.splice(index, 1)" class="text-xs text-rose-600 font-bold">Buang peserta ini</button>
             </fieldset>
@@ -120,7 +121,10 @@
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import api from '../../services/api';
 import PanelAktivitiAcara from './PanelAktivitiAcara.vue';
-import { saizBajuAcara, wangAcara, statusPendaftaranAcara, simpanFailAcara } from '../../utils/acaraBayaran';
+import PilihSaizBaju from './PilihSaizBaju.vue';
+import UkuranBajuKids from './UkuranBajuKids.vue';
+import { wajibSaiz, saizSah, saizBajuAcara } from '../../utils/acaraSaiz.js';
+import { wangAcara, statusPendaftaranAcara, simpanFailAcara } from '../../utils/acaraBayaran';
 const props = defineProps({ show: Boolean, acara: Object, profil: Object, semakSelepasBalik: Boolean });
 const emit = defineEmits(['tutup','berubah']);
 const namaAhli = computed(() => [props.profil?.nama_penuh, props.profil?.nama_pegawai]
@@ -147,7 +151,7 @@ const harga = computed(() => props.acara?.kaedah_bayaran === 'PERCUMA' ? 0 : Num
 const jumlah = computed(() => Math.round(harga.value * 100) * peserta.value.length / 100);
 const bolehDaftar = computed(() => !props.acara?.pendaftaran_ditutup && peserta.value.length > 0 && peserta.value.length <= hadDaftar.value
   && (!Number(props.acara?.wajib_yuran_tahunan) || Number(props.profil?.is_paid))
-  && peserta.value.every((p, index) => (index === 0 ? namaAhli.value : p.nama.trim()) && (!Number(props.acara?.perlu_saiz_baju) || p.saiz_baju)) && (!sukan.value.length || sukanDipilih.value.length));
+  && peserta.value.every((p, index) => (index === 0 ? namaAhli.value : p.nama.trim()) && (!wajibSaiz(props.acara) || saizBajuAcara.includes(p.saiz_baju))) && (!sukan.value.length || sukanDipilih.value.length));
 const formatMasa = value => new Date(value.replace(' ', 'T') + 'Z').toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' });
 const tambahPeserta = () => { if (peserta.value.length < hadDaftar.value) peserta.value.push({ key: crypto.randomUUID(), nama: '', hubungan: 'Tetamu', saiz_baju: '', umur: '' }); };
 const pilihSukan = nama => { sukanDipilih.value = Number(props.acara.benarkan_pelbagai_sukan) ? sukanDipilih.value.includes(nama) ? sukanDipilih.value.filter(s => s !== nama) : [...sukanDipilih.value, nama] : [nama]; };
@@ -176,8 +180,7 @@ watch(() => props.show, async value => {
   if (!value) { paparanAktiviti.value = false; ajakanAktiviti.value = false; return; }
   error.value = ''; message.value = ''; ringkasanPermainan.value = []; ralatRingkasan.value = ''; pendaftaran.value = null; catatan.value = ''; sukanDipilih.value = [];
   resit.value = { file: null, rujukan: '', tarikh: hariIni };
-  const saizProfil = String(props.profil?.saiz_baju || '').trim().toUpperCase();
-  peserta.value = [{ key: crypto.randomUUID(), nama: namaAhli.value, hubungan: 'Ahli', umur: '', saiz_baju: saizBajuAcara.includes(saizProfil) ? saizProfil : '' }];
+  peserta.value = [{ key: crypto.randomUUID(), nama: namaAhli.value, hubungan: 'Ahli', umur: '', saiz_baju: saizSah(props.profil?.saiz_baju) }];
   if (!props.acara?.pendaftaran_id && !props.semakSelepasBalik) return;
   loading.value = true;
   try {

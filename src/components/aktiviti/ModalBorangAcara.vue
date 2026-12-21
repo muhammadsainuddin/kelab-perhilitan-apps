@@ -1,7 +1,7 @@
 ﻿
 <template>
   <Transition name="fullscreen-fade">
-    <div v-if="show" class="fixed inset-0 z-50 bg-gray-50 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="tajuk-borang-acara">
+    <div v-if="show" class="admin-pane fixed inset-0 z-50 bg-gray-50 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="tajuk-borang-acara">
 
       <!-- HEADER BAR -->
       <div class="bg-white border-b border-gray-200 px-4 sm:px-8 py-4 flex items-center justify-between shrink-0 shadow-sm">
@@ -13,7 +13,7 @@
           </div>
           <div>
             <p class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600">Pengurusan Acara</p>
-            <h2 id="tajuk-borang-acara" class="text-base font-black text-gray-900 leading-tight">{{ modEdit ? 'Kemaskini Maklumat Acara' : 'Cipta Acara Baru' }}</h2>
+            <h2 id="tajuk-borang-acara" class="dialog-title text-base font-black text-gray-900 leading-tight">{{ modEdit ? 'Kemaskini Maklumat Acara' : 'Cipta Acara Baru' }}</h2>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -324,7 +324,7 @@
                 <div class="flex justify-between gap-4"><dt>Had peserta</dt><dd class="font-semibold text-gray-800">{{ form.had_peserta || 'Tiada had' }}</dd></div>
                 <div class="flex justify-between gap-4"><dt>Pendaftaran tutup</dt><dd class="font-semibold text-gray-800">{{ formatTarikh(form.tarikh_tutup) }}</dd></div>
                 <div class="flex justify-between gap-4"><dt>Yuran tahunan</dt><dd class="font-semibold text-gray-800">{{ form.wajib_yuran_tahunan ? 'Wajib selesai' : 'Tidak diwajibkan' }}</dd></div>
-                <div class="flex justify-between gap-4"><dt>Saiz tshirt</dt><dd class="font-semibold text-gray-800">{{ form.perlu_saiz_baju ? 'Wajib diisi' : 'Tidak diwajibkan' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt>Saiz baju</dt><dd class="font-semibold text-gray-800">{{ wajibSaiz(form) ? 'Wajib diisi' : 'Tidak diwajibkan' }}</dd></div>
                 <div class="flex justify-between gap-4"><dt>Jantina peserta</dt><dd class="font-semibold text-gray-800">{{ form.kategori_jantina }}</dd></div>
               </dl>
               <div v-if="aktivitiRingkasan.length"><h4 class="font-bold text-gray-800 mb-2">Aktiviti</h4><ol class="list-decimal pl-5 space-y-1"><li v-for="aktiviti in aktivitiRingkasan" :key="aktiviti">{{ aktiviti }}</li></ol></div>
@@ -473,6 +473,7 @@ import { ref, watch, computed, nextTick, onBeforeUnmount } from 'vue';
 import { kategoriAcara } from '../../utils/acaraKategori';
 import api from '../../services/api';
 import TetapanPenyertaanAcara from './TetapanPenyertaanAcara.vue';
+import { wajibSaiz } from '../../utils/acaraSaiz.js';
 
 const props = defineProps({
   show: Boolean,
@@ -673,7 +674,7 @@ const simpan = async () => {
     fd.append(key, form.value[key] ?? '');
   }
   fd.append('senarai_aktiviti', JSON.stringify(aktiviti));
-  fd.append('perlu_saiz_baju', String(form.value.perlu_saiz_baju));
+  fd.append('perlu_saiz_baju', String(wajibSaiz(form.value)));
   fd.append('wajib_yuran_tahunan', String(form.value.wajib_yuran_tahunan));
   if (failQr.value && form.value.kaedah_bayaran === 'QR_MANUAL') fd.append('qr_bayaran', failQr.value);
 

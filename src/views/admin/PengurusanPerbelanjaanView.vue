@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-5 pb-10 text-xs text-gray-800" style="font-family: Tahoma, 'Segoe UI', Arial, sans-serif">
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-[#701a2c] via-[#9f1239] to-[#4c0519] p-5 text-white shadow-lg md:p-6">
+    <section class="page-summary">
       <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p class="text-[10px] font-black uppercase tracking-[0.22em] text-rose-200">Lejar Wang Keluar</p>

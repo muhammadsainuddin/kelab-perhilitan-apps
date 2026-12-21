@@ -156,6 +156,11 @@ const routes = [
         component: () => import('../views/admin/PengurusanSumbanganView.vue')
       },
       {
+        path: 'hebahan',
+        name: 'AdminHebahan',
+        component: () => import('../views/admin/HebahanEmelView.vue')
+      },
+      {
         path: 'sokongan',
         name: 'AdminSokongan',
         component: () => import('../views/admin/PengurusanSokonganView.vue')

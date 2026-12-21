@@ -374,7 +374,7 @@
     <!-- ══════════ MODAL: PRODUK (FULL SCREEN) ══════════ -->
     <Teleport to="body">
       <Transition name="fs-fade">
-        <div v-if="showModalProduk" class="fixed inset-0 z-50 flex flex-col bg-gray-50">
+        <div v-if="showModalProduk" class="admin-pane fixed inset-0 z-50 flex flex-col bg-gray-50">
           <!-- Header bar -->
           <div :class="['flex items-center justify-between px-5 py-3.5 border-b border-gray-200 bg-white shadow-sm shrink-0']">
             <div class="flex items-center gap-3">
@@ -382,7 +382,7 @@
                 <svg class="w-4 h-4 text-[#0F4C3A]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
               </div>
               <div>
-                <p class="text-gray-900 font-bold text-sm">{{ formProduk.id ? 'Kemaskini Produk' : 'Tambah Produk Baharu' }}</p>
+                <p class="dialog-title text-gray-900 font-bold text-sm">{{ formProduk.id ? 'Kemaskini Produk' : 'Tambah Produk Baharu' }}</p>
                 <p class="text-gray-400 text-[10px]">{{ formProduk.id ? 'Edit maklumat produk sedia ada' : 'Isi maklumat produk untuk dijual' }}</p>
               </div>
             </div>
@@ -634,11 +634,11 @@
 
     <!-- ══════════ MODAL: TEMPAHAN DETAIL ══════════ -->
     <Teleport to="body"><Transition name="modal">
-      <div v-if="showTempahan" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center px-4" @click.self="showTempahan=false">
-        <div class="bg-white rounded-[20px] w-full max-w-md shadow-2xl overflow-hidden">
+      <div v-if="showTempahan" class="admin-dialog fixed inset-0 z-50 flex items-center justify-center px-4" @click.self="showTempahan=false">
+        <div class="bg-white rounded-[20px] w-full dialog-regular shadow-2xl overflow-hidden">
           <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
             <div>
-              <h3 class="font-bold text-gray-900 text-sm">Tempahan #{{ pilihanTempahan?.id }}</h3>
+              <h3 class="dialog-title font-bold text-gray-900 text-sm">Tempahan #{{ pilihanTempahan?.id }}</h3>
               <span :class="['text-[9px] font-black uppercase px-2 py-0.5 rounded-full', badgePesanan(pilihanTempahan?.status_pesanan)]">{{ pilihanTempahan?.status_pesanan }}</span>
             </div>
             <div class="flex gap-2">
@@ -718,11 +718,11 @@
 
     <!-- ══════════ MODAL: LAPORAN KILANG ══════════ -->
     <Teleport to="body"><Transition name="modal">
-      <div v-if="showLaporanKilang" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center px-4" @click.self="showLaporanKilang=false">
-        <div class="bg-white rounded-[20px] w-full max-w-lg shadow-2xl overflow-hidden">
+      <div v-if="showLaporanKilang" class="admin-dialog fixed inset-0 z-50 flex items-center justify-center px-4" @click.self="showLaporanKilang=false">
+        <div class="bg-white rounded-[20px] w-full dialog-regular shadow-2xl overflow-hidden">
           <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-[#0F4C3A]/5">
             <div>
-              <h3 class="font-bold text-gray-900 text-sm">Laporan Pengeluaran (Kilang)</h3>
+              <h3 class="dialog-title font-bold text-gray-900 text-sm">Laporan Pengeluaran (Kilang)</h3>
               <p class="text-gray-500 text-[10px] mt-0.5">Jana ringkasan saiz untuk dihantar ke kilang.</p>
             </div>
             <button @click="showLaporanKilang=false" class="text-gray-400 hover:text-red-500 bg-gray-50 p-1.5 rounded-full"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
@@ -768,10 +768,10 @@
 
     <!-- ══════════ MODAL: PENJUAL DETAIL ══════════ -->
     <Teleport to="body"><Transition name="modal">
-      <div v-if="showPenjualDetail" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center px-4" @click.self="showPenjualDetail=false">
-        <div class="bg-white rounded-[20px] w-full max-w-md shadow-2xl overflow-hidden">
+      <div v-if="showPenjualDetail" class="admin-dialog fixed inset-0 z-50 flex items-center justify-center px-4" @click.self="showPenjualDetail=false">
+        <div class="bg-white rounded-[20px] w-full dialog-regular shadow-2xl overflow-hidden">
           <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h3 class="font-bold text-gray-900 text-sm">Maklumat Penjual</h3>
+            <h3 class="dialog-title font-bold text-gray-900 text-sm">Maklumat Penjual</h3>
             <button @click="showPenjualDetail=false" class="text-gray-400 hover:text-red-500 bg-gray-50 p-1.5 rounded-full"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
           </div>
           <div class="p-5 space-y-3" v-if="pilihanPenjual">
@@ -829,6 +829,8 @@
 </template>
 
 <script setup>
+import { useAdminConfirm } from '../../composables/useAdminConfirm';
+const confirmAdmin = useAdminConfirm();
 import { ref, computed, onMounted, watch } from 'vue';
 import api from '../../services/api';
 import { headerResitHTML, footerResitHTML } from '../../config/kelab';
@@ -1116,7 +1118,7 @@ const simpanProduk = async () => {
 };
 
 const padamProduk = async (id) => {
-  if (!confirm('Padam produk ini? Tindakan tidak boleh dibatalkan.')) return;
+  if (!await confirmAdmin('Padam produk ini? Tindakan tidak boleh dibatalkan.', 'Padam')) return;
   try { await api.delete(`/kedai/admin/produk/${id}`); await muatProduk(); } catch(e) {}
 };
 

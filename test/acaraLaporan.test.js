@@ -1,6 +1,29 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { binaLaporanPeserta, htmlLaporanPeserta, PTJ_KOSONG } from '../src/utils/acaraLaporan.js';
+import { kiraBaju, wajibSaiz, saizBajuAcara } from '../src/utils/acaraSaiz.js';
+
+test('tempahan baju mengira setiap peserta sekali, mengetepikan saiz lama dan melindungi identiti pada PDF', () => {
+  const data=fixture();
+  const acara={kategori_acara:'HARI_KELUARGA',perlu_saiz_baju:0,nama_acara:'Kelab <script>'};
+  assert.equal(wajibSaiz(acara),true);
+  assert.deepEqual(saizBajuAcara,['XS','S','M','L','XL','2XL','3XL','4XL','5XL','Kids 24','Kids 26','Kids 28','Kids 30','Kids 32']);
+  data.pendaftaran[0].peserta.forEach((p,i)=>{p.saiz_baju=['XXL','M','Kids 26'][i]});
+  data.pendaftaran[1].peserta[0].saiz_baju='M';
+  data.pendaftaran[1].peserta[1].saiz_baju='8';
+  data.pendaftaran.push({ ...data.pendaftaran[0],id:88,status_bayaran:'BATAL' },{ ...data.pendaftaran[1],id:99,status_bayaran:'TAMAT_TEMPOH' });
+  const laporan=binaLaporanPeserta(data);
+  const b=kiraBaju(laporan.peserta);
+  assert.deepEqual([b.standard,b.kids,b.semak,b.jumlah],[3,1,5,4]);
+  assert.equal(b.kuantiti['2XL'],1);
+  assert.equal(b.kuantiti.M,2);
+  assert.equal(kiraBaju(binaLaporanPeserta(data,{bayaran:'sah'}).peserta).jumlah,3);
+  const html=htmlLaporanPeserta({acara,laporan,mod:'saiz',penapis:['Carian: Siti']});
+  assert.match(html,/Kids 26/);
+  assert.match(html,/4 helai/);
+  assert.match(html,/21.5/);
+  assert.doesNotMatch(html,/Ali|Siti|Bakar|Citra|Selangor|<script>/);
+});
 const fixture = () => ({
   pendaftaran:[
     {id:1,nama:'Ali',ptj_id:1,ptj:'Selangor',status_bayaran:'PERCUMA',bilangan_orang:3,peserta:[{id:'ali',nama:'Ali',hubungan:'Ahli',umur:35},{id:'siti',nama:'Siti',hubungan:'Pasangan',umur:32},{id:'aina',nama:'Aina',hubungan:'Anak',umur:8}]},

@@ -269,9 +269,9 @@
     <Teleport to="body">
       <Transition name="modal">
         <div v-if="showModal"
-          class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center px-4"
+          class="admin-dialog fixed inset-0 z-50 flex items-center justify-center px-4"
           @click.self="showModal = false">
-          <div v-if="dipilih" class="bg-white border border-gray-200 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+          <div v-if="dipilih" class="bg-white border border-gray-200 rounded-2xl w-full dialog-wide flex flex-col shadow-2xl overflow-hidden">
 
             <!-- Modal Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/60 shrink-0">
@@ -282,7 +282,7 @@
                   </svg>
                 </div>
                 <div>
-                  <p class="font-bold text-gray-900 text-sm">Semakan Permohonan Kebajikan</p>
+                  <p class="dialog-title font-bold text-gray-900 text-sm">Semakan Permohonan Kebajikan</p>
                   <p class="text-[10px] text-gray-400 font-mono">ID #{{ dipilih.id }} · {{ formatTarikh(dipilih.tarikh_mohon) }}</p>
                 </div>
               </div>
@@ -669,9 +669,9 @@
     <Teleport to="body">
       <Transition name="modal">
         <div v-if="showModalLulus"
-          class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-4"
+          class="admin-dialog fixed inset-0 z-50 flex items-center justify-center px-4"
           @click.self="showModalLulus = false">
-          <div class="bg-white border border-gray-200 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+          <div class="bg-white border border-gray-200 rounded-2xl p-6 w-full dialog-compact shadow-2xl">
             <div class="flex items-center gap-3 mb-4">
               <div class="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
                 <svg class="w-4.5 h-4.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -679,7 +679,7 @@
                 </svg>
               </div>
               <div>
-                <h3 class="font-bold text-gray-900 text-sm">Kelulusan Permohonan</h3>
+                <h3 class="dialog-title font-bold text-gray-900 text-sm">Kelulusan Permohonan</h3>
                 <p class="text-[10px] text-gray-500">Rekod keputusan Jawatankuasa Kebajikan</p>
               </div>
             </div>
@@ -728,9 +728,9 @@
     <Teleport to="body">
       <Transition name="modal">
         <div v-if="showModalTolak"
-          class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-4"
+          class="admin-dialog fixed inset-0 z-50 flex items-center justify-center px-4"
           @click.self="showModalTolak = false">
-          <div class="bg-white border border-gray-200 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+          <div class="bg-white border border-gray-200 rounded-2xl p-6 w-full dialog-compact shadow-2xl">
             <div class="flex items-center gap-3 mb-4">
               <div class="w-9 h-9 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
                 <svg class="w-4.5 h-4.5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -738,7 +738,7 @@
                 </svg>
               </div>
               <div>
-                <h3 class="font-bold text-gray-900 text-sm">Penolakan Permohonan</h3>
+                <h3 class="dialog-title font-bold text-gray-900 text-sm">Penolakan Permohonan</h3>
                 <p class="text-[10px] text-gray-500">Sebab penolakan wajib dinyatakan kepada pemohon</p>
               </div>
             </div>
@@ -780,9 +780,9 @@
     <Teleport to="body">
       <Transition name="modal">
         <div v-if="showModalBagiPihak"
-          class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center px-2 sm:px-4"
+          class="admin-dialog fixed inset-0 z-50 flex items-center justify-center px-2 sm:px-4"
           @click.self="showModalBagiPihak = false">
-          <div class="bg-white border border-gray-200 rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+          <div class="bg-white border border-gray-200 rounded-2xl w-full dialog-wide flex flex-col shadow-2xl overflow-hidden">
 
             <!-- Header -->
             <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-gray-100 bg-rose-50 shrink-0">
@@ -793,7 +793,7 @@
                   </svg>
                 </div>
                 <div class="min-w-0">
-                  <p class="font-bold text-rose-900 text-sm">Permohonan Bantuan Bagi Pihak Waris</p>
+                  <p class="dialog-title font-bold text-rose-900 text-sm">Permohonan Bantuan Bagi Pihak Waris</p>
                   <p class="text-[10px] text-rose-600">Diisi oleh AJK Negeri / Ketua PTJ bagi pihak ahli yang telah meninggal dunia</p>
                 </div>
               </div>
@@ -1016,9 +1016,9 @@
     <Teleport to="body">
       <Transition name="modal">
         <div v-if="showModalEdit"
-          class="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center px-2 sm:px-4"
+          class="admin-dialog fixed inset-0 z-[60] flex items-center justify-center px-2 sm:px-4"
           @click.self="showModalEdit = false">
-          <div class="bg-white border border-gray-200 rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+          <div class="bg-white border border-gray-200 rounded-2xl w-full dialog-wide flex flex-col shadow-2xl overflow-hidden">
 
             <!-- Header -->
             <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-gray-100 bg-amber-50/60 shrink-0">
@@ -1029,7 +1029,7 @@
                   </svg>
                 </div>
                 <div class="min-w-0">
-                  <p class="font-bold text-gray-900 text-sm">Edit Permohonan Kebajikan</p>
+                  <p class="dialog-title font-bold text-gray-900 text-sm">Edit Permohonan Kebajikan</p>
                   <p class="text-[10px] text-gray-400 font-mono truncate">ID #{{ dipilih?.id }} · {{ dipilih?.nama_pegawai }}</p>
                 </div>
               </div>

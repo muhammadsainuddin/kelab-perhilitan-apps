@@ -2,7 +2,7 @@
 <template>
   <Teleport to="body">
     <Transition name="slide-in">
-      <div v-if="show" class="fixed inset-0 z-[60] bg-[#F8FAFC] flex flex-col overflow-hidden">
+      <div v-if="show" class="admin-pane fixed inset-0 z-[100020] bg-[#F8FAFC] flex flex-col overflow-hidden">
 
         <!-- Top Bar -->
         <div class="shrink-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between shadow-sm">
@@ -14,8 +14,8 @@
               </svg>
             </button>
             <div>
-              <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">Panel Ketua Kontinjen Sukan</p>
-              <h2 class="text-base font-black text-gray-900 leading-tight">{{ data?.acara?.nama_acara || '...' }}</h2>
+              <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">Laporan Acara · Sukan & jersi</p>
+              <h2 class="dialog-title text-base font-black text-gray-900 leading-tight">{{ data?.acara?.nama_acara || '...' }}</h2>
             </div>
           </div>
 
@@ -120,7 +120,7 @@
               </div>
               <div class="p-4 space-y-1.5">
                 <div v-for="s in data.statistik_saiz" :key="s.saiz" class="flex items-center gap-3">
-                  <span class="w-12 text-[11px] font-black text-gray-600 uppercase">{{ s.saiz }}</span>
+                  <span class="w-20 text-[11px] font-black text-gray-600 uppercase">{{ s.saiz }}</span>
                   <div class="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
                     <div class="h-2 rounded-full bg-[#0F4C3A] transition-all duration-500"
                       :style="`width: ${data.ringkasan.jumlah_peserta > 0 ? (s.bilangan / data.ringkasan.jumlah_peserta * 100).toFixed(1) : 0}%`">

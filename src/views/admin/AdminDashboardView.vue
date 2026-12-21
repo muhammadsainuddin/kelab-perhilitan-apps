@@ -2,25 +2,20 @@
   <div class="space-y-5 font-sans text-gray-900 pb-10">
 
     <!-- ── HERO RINGKASAN ── -->
-    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#073b30] via-[#0F4C3A] to-[#177357] text-white shadow-xl shadow-emerald-950/10">
-      <div class="absolute -right-20 -top-28 h-72 w-72 rounded-full bg-white/5"></div>
-      <div class="absolute -bottom-28 right-1/3 h-56 w-56 rounded-full bg-emerald-300/10"></div>
-      <div class="relative px-5 py-6 md:px-7 md:py-7">
-        <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <div class="mb-3 flex flex-wrap items-center gap-2">
-              <span class="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.2em] text-emerald-100">Dashboard Induk</span>
-              <span class="text-[10px] font-semibold text-emerald-100/65">{{ tarikhHari }}</span>
-            </div>
-            <h2 class="text-2xl font-black tracking-tight md:text-3xl">Selamat datang, {{ adminName }}</h2>
-            <p class="mt-2 max-w-xl text-xs leading-relaxed text-emerald-100/75">Pantau keahlian, kewangan dan tugasan pentadbiran kelab daripada satu paparan.</p>
+    <section class="page-summary">
+      <div>
+        <div class="flex flex-wrap gap-4 items-center justify-between">
+          <div class="admin-heading !mb-0">
+            <h1>Selamat datang, {{ adminName }}</h1>
+            <p>{{ tarikhHari }}</p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <router-link to="/admin/dashboard-kewangan" class="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-[10px] font-black text-white transition hover:bg-white/20">Dashboard Kewangan</router-link>
-            <button @click="muatSemua" :disabled="sedangMemuat"
-              class="flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-[10px] font-black text-[#0F4C3A] shadow-sm transition hover:bg-emerald-50 disabled:opacity-60">
-              <svg :class="['h-3.5 w-3.5', sedangMemuat && 'animate-spin']" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-              Muat Semula
+          <div class="page-actions flex flex-wrap gap-2">
+            <router-link to="/admin/dashboard-kewangan">Dashboard kewangan</router-link>
+            <button @click="muatSemua" :disabled="sedangMemuat" class="primary-action disabled:opacity-60">
+              <svg :class="['h-4 w-4', sedangMemuat && 'animate-spin']" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                <path stroke-linejoin="round" stroke-linecap="round" d="M4 4v5h5m11 11v-5h-5M4 9a8 8 0 0 1 15-1M20 15a8 8 0 0 1-15 1"/>
+              </svg>
+              Muat semula
             </button>
           </div>
         </div>

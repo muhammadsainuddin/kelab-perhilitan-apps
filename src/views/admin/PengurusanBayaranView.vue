@@ -202,9 +202,9 @@
     ══════════════════════════════════════════ -->
     <Teleport to="body">
       <Transition name="modal">
-        <div v-if="showDetail" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center px-4"
+        <div v-if="showDetail" class="admin-dialog fixed inset-0 z-50 flex items-center justify-center px-4"
           @click.self="showDetail=false">
-          <div class="bg-white rounded-2xl w-full max-w-[480px] shadow-2xl overflow-hidden">
+          <div class="bg-white rounded-2xl w-full dialog-regular shadow-2xl overflow-hidden">
 
             <!-- Modal Header -->
             <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 bg-gray-50">
@@ -212,7 +212,7 @@
                 <svg class="w-4 h-4 text-[#0F4C3A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
-                <span class="font-bold text-gray-800 text-[13px]">Resit Rasmi Pembayaran</span>
+                <span class="dialog-title font-bold text-gray-800 text-[13px]">Resit Rasmi Pembayaran</span>
               </div>
               <div class="flex gap-2">
                 <button @click="cetakResit"

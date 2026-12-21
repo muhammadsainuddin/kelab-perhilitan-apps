@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-5">
-    <section class="overflow-hidden rounded-3xl bg-gradient-to-br from-[#073b30] via-[#0F4C3A] to-[#176b52] text-white shadow-xl shadow-emerald-950/10">
+    <section class="page-summary">
       <div class="relative px-5 py-6 md:px-8 md:py-8">
         <div class="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/5"></div>
         <div class="absolute -bottom-24 right-28 h-48 w-48 rounded-full bg-emerald-300/10"></div>

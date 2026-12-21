@@ -98,6 +98,10 @@ export default defineConfig(({ command }) => ({
             },
           },
           {
+            urlPattern: /\/api\/admin\/hebahan(?:[/?]|$)/,
+            handler: 'NetworkOnly',
+          },
+          {
             // API responses — guna NetworkFirst supaya data sentiasa terkini
             urlPattern: /\/api\//,
             handler: 'NetworkFirst',

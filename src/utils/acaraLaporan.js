@@ -1,5 +1,6 @@
 ﻿import { statusPendaftaranAcara } from './acaraBayaran.js';
 import { KELAB } from '../config/kelab.js';
+import { kiraBaju, saizStandard, ukuranKids, wajibSaiz } from './acaraSaiz.js';
 
 export const PTJ_KOSONG = 'tanpa-ptj';
 export const keyPtj = p => p.ptj_id != null && p.ptj ? `ptj-${p.ptj_id}` : PTJ_KOSONG;
@@ -10,7 +11,7 @@ const keyPerson = (registration,id) => `${registration}:${id}`;
 
 // Satu model digunakan oleh jadual, rumusan dan cetakan supaya kiraan sentiasa sepadan.
 export function binaLaporanPeserta(data, filters = {}) {
-  const registrations = data?.pendaftaran || [];
+  const registrations = (data?.pendaftaran || []).filter(p => !['BATAL','TAMAT_TEMPOH'].includes(p.status_bayaran));
   const games = (data?.aktiviti || []).filter(a => a.jenis !== 'ATUR_CARA');
   const byRegistration = new Map(registrations.map(p => [Number(p.id),p]));
   const enrolments = new Map();
@@ -73,7 +74,40 @@ export function binaLaporanPeserta(data, filters = {}) {
 export const escapeLaporan = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const table = (headers,rows) => `<table><thead><tr>${headers.map(h=>`<th>${escapeLaporan(h)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(cells=>`<tr>${cells.map(cell=>`<td>${escapeLaporan(cell)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${headers.length}">Tiada rekod sepadan.</td></tr>`}</tbody></table>`;
 const masaLaporan = value => value ? new Date(value+'+08:00').toLocaleString('ms-MY',{timeZone:'Asia/Kuala_Lumpur',dateStyle:'medium',timeStyle:'short'}) : 'Belum ditetapkan';
+// Hanya angka agregat dan carta ukuran boleh dikongsi dengan pembekal.
+function jadualBaju(baju) {
+  const standard = saizStandard.map(s => [s, baju.kuantiti[s]]);
+  const kids = ukuranKids.map(({saiz}) => [saiz, baju.kuantiti[saiz]]);
+  return `<section class="shirts"><h2>Saiz baju · ${baju.jumlah} helai</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start">
+    ${table(['Standard','Helai'], [...standard, ['Jumlah standard',baju.standard]])}
+    ${table(['Kanak-kanak','Helai'], [...kids, ['Jumlah kanak-kanak',baju.kids]])}</div>
+    ${baju.semak ? `<p class="note">Belum dikira dalam tempahan: ${baju.semak} peserta tanpa saiz yang sah.</p>` : ''}</section>`;
+}
+export function htmlSaizBaju({ acara, laporan, penapis = [], now = new Date() }) {
+  const baju = kiraBaju(laporan.peserta);
+  const nama = escapeLaporan(acara?.nama_acara);
+  return `<!doctype html><html lang="ms"><head><meta charset="utf-8"><title>${nama} - Tempahan baju</title>
+  <style>
+    @page{size:A4 portrait;margin:15mm}body{max-width:720px;margin:20px auto;color:#192620;font:11pt/1.4 'Segoe UI',Arial,sans-serif}
+    header{border-bottom:2px solid #146345;padding-bottom:12px}h1{font-size:19pt;line-height:1.2;overflow-wrap:anywhere;margin:8px 0}
+    h2{font-size:15pt;margin:18px 0 10px}table{border-collapse:collapse;width:100%}
+    td,th{border:1px solid #9eafa6;text-align:left;padding:6px 10px}th,.shirts tr:last-child td{font-weight:600;background:#ebf5ee}
+    .shirts td:last-child,.shirts th:last-child{text-align:right}p{margin:10px 0}.note{padding:8px;border:1px solid #8d6030}
+    footer{margin-top:24px;padding-top:10px;border-top:1px solid #9eafa6;color:#405449;font-size:10pt}
+    button{padding:10px 14px;background:#08734e;color:white;border:0;border-radius:6px;margin-bottom:20px;cursor:pointer}
+    @media print{body{margin:0}button{display:none}table,.shirts{break-inside:avoid}}
+  </style></head><body><button id="cetak">Cetak / Simpan PDF</button>
+  <header>${escapeLaporan(KELAB.namaPendek)} · Tempahan cetakan baju<h1>${nama}</h1>
+  ${penapis.length ? 'Pilihan ditapis' : 'Semua pendaftaran aktif'} · ${laporan.rumusan.orang} peserta · ${laporan.rumusan.belumDisahkan} belum disahkan bayarannya</header>
+  ${jadualBaju(baju)}
+  <h2>Ukuran baju kanak-kanak (inci)</h2>
+  ${table(['Saiz','Bahu','Dada','Lengan','Panjang'],ukuranKids.map(s=>[s.saiz,s.bahu,s.dada,s.lengan,s.panjang]))}
+  <p>100% kapas · 160 g/m² · Ukuran sebenar mungkin berbeza ±5%.</p>
+  <footer>Dijana pada ${escapeLaporan(now.toLocaleString('ms-MY',{timeZone:'Asia/Kuala_Lumpur'}))} · Waktu Malaysia</footer></body></html>`;
+}
 export function htmlLaporanPeserta({ acara, laporan, penapis = [], mod = 'semua', now = new Date() }) {
+  if (mod === 'saiz') return htmlSaizBaju({ acara, laporan, penapis, now });
   const {rumusan:r} = laporan;
   const stats = [['Peserta acara',r.orang],['Pendaftaran',r.pendaftaran],['PTJ',r.ptj],['Peserta sukaneka (orang berbeza)',r.pesertaPermainan],['Penyertaan permainan',r.penyertaan],['Acara sahaja',r.acaraSahaja],['Bayaran disahkan / percuma',r.disahkan],['Bayaran belum disahkan',r.belumDisahkan]];
   const ptjTable=table(['PTJ','Pendaftaran','Peserta acara','Peserta sukaneka','Penyertaan permainan','Disahkan / percuma','Belum disahkan'],laporan.ptj.map(p=>[p.nama,p.pendaftaran,p.orang,p.pesertaPermainan,p.penyertaan,p.disahkan,p.belumDisahkan]));
@@ -87,6 +121,7 @@ export function htmlLaporanPeserta({ acara, laporan, penapis = [], mod = 'semua'
   <div class="stats">${stats.map(([name,value])=>`<div class="stat">${escapeLaporan(name)}<strong>${value}</strong></div>`).join('')}</div>
   <p class="note">Angka merujuk kepada pendaftaran, bukan pengesahan kehadiran pada hari acara. Seseorang yang menyertai beberapa permainan dikira sekali dalam peserta sukaneka. PTJ keluarga mengikut PTJ pendaftar. PTJ belum ditetapkan tidak termasuk dalam bilangan PTJ.${r.belumLengkap?` Butiran ${r.belumLengkap} peserta belum lengkap; jumlah mereka tetap dikira.`:''}</p>
   <h2>Rumusan mengikut PTJ</h2>${ptjTable}<h2>Rumusan sukaneka / permainan</h2>${gameTable}
+  ${mod === 'semua' && (wajibSaiz(acara) || laporan.peserta.some(p => p.saiz_baju)) ? jadualBaju(kiraBaju(laporan.peserta)) : ''}
   ${['semua','acara'].includes(mod)?`<section><h2>Senarai peserta acara — ${r.orang} orang</h2>${acaraTable}</section>`:''}
   ${['semua','sukaneka'].includes(mod)?games:''}
   <footer>Dewasa (18 tahun ke atas): ${r.dewasa} · Kanak-kanak: ${r.kanak} · Umur belum diisi: ${r.umurBelumDiisi} · PTJ belum ditetapkan: ${r.tanpaPtj} orang.<br>Laporan mengikut penapis yang dipaparkan di atas.</footer></body></html>`;

@@ -130,11 +130,10 @@
   <Teleport to="body">
     <Transition name="modal-slide">
       <div v-if="modalDetail"
-        class="fixed inset-0 z-50 flex items-center justify-center"
-        style="background: rgba(8,28,21,0.55); backdrop-filter: blur(6px);"
+        class="admin-dialog fixed inset-0 z-50 flex items-center justify-center"
         @click.self="modalDetail = false">
 
-        <div class="bg-white w-full max-w-2xl mx-4 rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+        <div class="bg-white w-full dialog-wide mx-4 rounded-3xl shadow-2xl flex flex-col overflow-hidden"
           style="max-height: 88vh; border: 1px solid #E2E8F0;">
 
           <!-- Header Modal -->
@@ -151,7 +150,7 @@
                   {{ tiketAktif?.status === 'DALAM_PROSES' ? 'Dalam Proses' : tiketAktif?.status === 'BARU' ? 'Baru' : tiketAktif?.status === 'SELESAI' ? 'Selesai' : 'Ditolak' }}
                 </span>
               </div>
-              <h3 class="text-base font-black text-gray-900 leading-tight">{{ tiketAktif?.subjek }}</h3>
+              <h3 class="dialog-title text-base font-black text-gray-900 leading-tight">{{ tiketAktif?.subjek }}</h3>
               <p class="text-xs text-gray-400 mt-0.5">
                 Daripada:
                 <button v-if="tiketAktif?.no_kp" @click="bukaProfilAhli(tiketAktif)" class="font-bold text-gray-600 hover:text-emerald-700 hover:underline">
@@ -318,11 +317,10 @@
   <Teleport to="body">
     <Transition name="fade">
       <div v-if="modalCatatan"
-        class="fixed inset-0 z-[60] flex items-center justify-center p-4"
-        style="background: rgba(0,0,0,0.4);"
+        class="admin-dialog fixed inset-0 z-[60] flex items-center justify-center p-4"
         @click.self="modalCatatan = false">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-          <h3 class="text-base font-black text-gray-900 mb-1">
+        <div class="bg-white rounded-2xl shadow-xl w-full dialog-regular p-6">
+          <h3 class="dialog-title text-base font-black text-gray-900 mb-1">
             {{ pendingStatus === 'SELESAI' ? 'Selesaikan Tiket' : 'Tolak Tiket' }}
           </h3>
           <p class="text-xs text-gray-400 mb-4">

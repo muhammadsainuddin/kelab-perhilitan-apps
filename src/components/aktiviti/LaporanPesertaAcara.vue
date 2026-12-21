@@ -1,6 +1,9 @@
 ﻿<template>
   <section class="space-y-4" aria-label="Laporan peserta acara dan sukaneka">
+    <LaporanSaizBaju v-if="adaBaju" :acara="acara || data.acara" :laporan="laporan" :penapis="penapisLabel"
+      @reset="reset" @sah="filters.bayaran = 'sah'" @sibuk="$emit('sibuk', $event)" @disimpan="$emit('saiz-disimpan')"/>
     <div class="report-card space-y-3">
+      <button type="button" class="secondary" @click="$emit('sukan')">Analisis sukan &amp; jersi</button>
       <div class="flex flex-wrap justify-between items-start gap-3"><div><h3 class="font-black text-lg text-slate-900">Laporan peserta &amp; rumusan</h3><p class="text-sm text-slate-500 mt-1">Keseluruhan acara: {{ keseluruhan.rumusan.orang }} orang · {{ keseluruhan.rumusan.pendaftaran }} pendaftaran · {{ keseluruhan.rumusan.ptj }} PTJ</p></div><button v-if="adaPenapis" type="button" @click="reset" class="secondary">Reset penapis</button></div>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <label class="label">Cari nama peserta / pendaftar<input v-model="filters.carian" type="search" class="field" placeholder="Contoh: Ahmad"></label>
@@ -19,9 +22,9 @@
     <p v-if="laporan.rumusan.belumLengkap" class="rounded-xl bg-amber-50 text-amber-900 p-3 text-sm">Butiran {{ laporan.rumusan.belumLengkap }} peserta belum lengkap. Mereka masih dikira dalam jumlah orang dan ditandakan dalam jadual.</p>
 
     <div class="report-card flex flex-wrap items-end gap-3">
-      <label class="label flex-1 min-w-52">Kandungan cetakan<select v-model="modCetak" class="field"><option value="semua">Laporan lengkap (rumusan, acara &amp; sukaneka)</option><option value="acara">Rumusan &amp; senarai peserta acara</option><option value="sukaneka">Rumusan &amp; senarai setiap sukaneka</option><option value="rumusan">Rumusan PTJ &amp; permainan sahaja</option></select></label>
+      <label class="label flex-1 min-w-52">Kandungan cetakan<select v-model="modCetak" class="field"><option value="semua">Laporan lengkap (rumusan, acara &amp; sukaneka)</option><option v-if="adaBaju" value="saiz">Saiz baju untuk pembekal (tanpa nama)</option><option value="acara">Rumusan &amp; senarai peserta acara</option><option value="sukaneka">Rumusan &amp; senarai setiap sukaneka</option><option value="rumusan">Rumusan PTJ &amp; permainan sahaja</option></select></label>
       <button type="button" @click="cetak" class="primary">Cetak / Simpan PDF</button>
-      <p class="w-full text-xs text-slate-500">Cetakan A4 landskap mengikut penapis semasa. Pilih “Simpan sebagai PDF” pada dialog cetakan jika diperlukan.</p>
+      <p class="w-full text-xs text-slate-500">Cetakan A4 {{ modCetak === 'saiz' ? 'potret' : 'landskap' }} mengikut penapis semasa. Pilih “Simpan sebagai PDF” pada dialog cetakan jika diperlukan.</p>
       <p v-if="ralatCetak" role="alert" class="w-full text-sm text-rose-700">{{ ralatCetak }}</p>
     </div>
 
@@ -30,7 +33,7 @@
     <section v-if="tab === 'acara'" class="report-card space-y-3">
       <h4 class="font-black">Senarai peserta acara · {{ laporan.rumusan.orang }} orang</h4><p class="text-xs text-slate-500">Satu baris untuk setiap peserta bernama. Pendaftaran lama yang belum lengkap ditunjukkan bersama bilangan orang.</p>
       <div class="table-scroll" role="region" aria-label="Jadual peserta acara" tabindex="0"><table><caption class="sr-only">Peserta acara mengikut penapis semasa</caption><thead><tr><th>No.</th><th>Nama peserta</th><th>Hubungan / Umur</th><th>Bil. orang</th><th>Pendaftar</th><th>PTJ</th><th>Bayaran acara</th><th>Permainan disertai</th><th>Aksi</th></tr></thead><tbody>
-        <tr v-for="(p,index) in laporan.peserta" :key="p.key"><td>{{ index+1 }}</td><td class="font-bold"><span :class="!p.lengkap ? 'text-amber-800' : ''">{{ p.nama }}</span></td><td>{{ p.hubungan }}<span class="block text-xs text-slate-500">{{ p.umur == null ? 'Umur belum diisi' : `${p.umur} tahun` }}</span></td><td>{{ p.bilangan }}</td><td>{{ p.pendaftar }}<span class="block text-xs text-slate-500">#{{ p.pendaftaran_id }}</span></td><td>{{ p.ptj }}</td><td><span :class="bayaranSah(p.status_bayaran) ? 'text-emerald-800' : 'text-amber-800'">{{ statusPendaftaranAcara(p.status_bayaran) }}</span></td><td><ul v-if="p.permainan.length" class="space-y-1"><li v-for="e in p.permainan" :key="e.aktiviti_id">{{ e.aktiviti }}<span v-if="e.pasukan" class="block text-xs text-slate-500">Pasukan {{ e.pasukan }}</span></li></ul><span v-else class="text-slate-500">Acara sahaja</span></td><td><button type="button" @click="$emit('urus',p.pendaftaran_id)" class="text-xs font-bold text-emerald-800 underline">Urus keluarga</button></td></tr>
+        <tr v-for="(p,index) in laporan.peserta" :key="p.key"><td>{{ index+1 }}</td><td class="font-bold"><span :class="!p.lengkap ? 'text-amber-800' : ''">{{ p.nama }}</span><span v-if="adaBaju" class="block text-xs font-normal text-emerald-800">{{ p.saiz_baju || 'Saiz belum diisi' }}</span></td><td>{{ p.hubungan }}<span class="block text-xs text-slate-500">{{ p.umur == null ? 'Umur belum diisi' : `${p.umur} tahun` }}</span></td><td>{{ p.bilangan }}</td><td>{{ p.pendaftar }}<span class="block text-xs text-slate-500">#{{ p.pendaftaran_id }}</span></td><td>{{ p.ptj }}</td><td><span :class="bayaranSah(p.status_bayaran) ? 'text-emerald-800' : 'text-amber-800'">{{ statusPendaftaranAcara(p.status_bayaran) }}</span></td><td><ul v-if="p.permainan.length" class="space-y-1"><li v-for="e in p.permainan" :key="e.aktiviti_id">{{ e.aktiviti }}<span v-if="e.pasukan" class="block text-xs text-slate-500">Pasukan {{ e.pasukan }}</span></li></ul><span v-else class="text-slate-500">Acara sahaja</span></td><td><button type="button" @click="$emit('urus',p.pendaftaran_id)" class="text-xs font-bold text-emerald-800 underline">Urus keluarga</button></td></tr>
         <tr v-if="!laporan.peserta.length"><td colspan="9" class="empty">Tiada peserta sepadan dengan penapis.</td></tr>
       </tbody><tfoot><tr><th colspan="3">Jumlah orang</th><th>{{ laporan.rumusan.orang }}</th><td colspan="5">{{ laporan.rumusan.pendaftaran }} pendaftaran · {{ laporan.rumusan.ptj }} PTJ</td></tr></tfoot></table></div>
     </section>
@@ -59,13 +62,16 @@
 import { computed, reactive, ref } from 'vue';
 import { binaLaporanPeserta, cetakLaporanPeserta, keyPtj, namaPtj, bayaranSah } from '../../utils/acaraLaporan.js';
 import { statusPendaftaranAcara } from '../../utils/acaraBayaran.js';
+import { wajibSaiz } from '../../utils/acaraSaiz.js';
+import LaporanSaizBaju from './LaporanSaizBaju.vue';
 const props = defineProps({ data:{type:Object,required:true}, acara:Object });
-defineEmits(['urus']);
+defineEmits(['urus','sukan','saiz-disimpan','sibuk']);
 const initial = () => ({carian:'',ptj:'',bayaran:'',penyertaan:'',aktiviti:''});
 const filters = reactive(initial());
 const tab=ref('acara'),modCetak=ref('semua'),ralatCetak=ref('');
 const tabs=[{id:'acara',label:'Jadual peserta acara'},{id:'sukaneka',label:'Jadual peserta sukaneka'},{id:'rumusan',label:'Rumusan PTJ & permainan'}];
 const keseluruhan=computed(()=>binaLaporanPeserta(props.data));
+const adaBaju=computed(()=>wajibSaiz(props.acara || props.data.acara) || keseluruhan.value.peserta.some(p => p.saiz_baju));
 const laporan=computed(()=>binaLaporanPeserta(props.data,filters));
 const adaPenapis=computed(()=>Object.values(filters).some(Boolean));
 const pilihanPtj=computed(()=>[...new Map((props.data.pendaftaran||[]).map(p=>[keyPtj(p),{key:keyPtj(p),nama:namaPtj(p)}])).values()].sort((a,b)=>a.nama.localeCompare(b.nama,'ms')));

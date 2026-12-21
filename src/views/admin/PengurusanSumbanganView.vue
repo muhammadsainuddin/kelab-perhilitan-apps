@@ -146,7 +146,7 @@
     <Teleport to="body">
       <Transition name="slide-up">
         <div v-if="showModalForm"
-          class="fixed inset-0 z-50 bg-white flex flex-col overflow-hidden">
+          class="admin-pane fixed inset-0 z-50 bg-white flex flex-col overflow-hidden">
 
           <!-- Header -->
           <div class="flex items-center gap-4 px-6 py-4 border-b border-gray-100 bg-white shrink-0">
@@ -157,7 +157,7 @@
               </svg>
             </button>
             <div>
-              <h3 class="font-black text-gray-900">{{ editId ? 'Kemaskini Kempen' : 'Kempen Sumbangan Baharu' }}</h3>
+              <h3 class="dialog-title font-black text-gray-900">{{ editId ? 'Kemaskini Kempen' : 'Kempen Sumbangan Baharu' }}</h3>
               <p class="text-xs text-gray-400">{{ editId ? 'Kemaskini maklumat kempen sedia ada' : 'Cipta kempen bantuan untuk ahli yang memerlukan' }}</p>
             </div>
           </div>
@@ -374,7 +374,7 @@
     ══════════════════════════════════════════════════════════════ -->
     <Teleport to="body">
       <Transition name="slide-up">
-        <div v-if="showModalRekod" class="fixed inset-0 z-50 bg-white flex flex-col overflow-hidden">
+        <div v-if="showModalRekod" class="admin-pane fixed inset-0 z-50 bg-white flex flex-col overflow-hidden">
 
           <!-- Header -->
           <div class="flex items-center gap-3 px-5 py-4 border-b border-gray-100 bg-white shrink-0">
@@ -385,7 +385,7 @@
               </svg>
             </button>
             <div class="flex-1 min-w-0">
-              <h3 class="font-black text-gray-900">Rekod Sumbangan</h3>
+              <h3 class="dialog-title font-black text-gray-900">Rekod Sumbangan</h3>
               <p class="text-xs text-gray-500 truncate">{{ kempenDipilih?.tajuk }}</p>
             </div>
             <!-- Toggle nama anon -->
@@ -491,6 +491,8 @@
 </template>
 
 <script setup>
+import { useAdminConfirm } from '../../composables/useAdminConfirm';
+const confirmAdmin = useAdminConfirm();
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 
@@ -642,7 +644,7 @@ const buangGambarPending = (i) => {
 };
 
 const hapusGambarSedia = async (g) => {
-  if (!confirm('Padam gambar ini?')) return;
+  if (!await confirmAdmin('Padam gambar ini?', 'Padam')) return;
   try {
     await api.delete(`/admin/sumbangan/kempen/${editId.value}/gambar/${g.id}`);
     galeriSedia.value = galeriSedia.value.filter(x => x.id !== g.id);
@@ -754,7 +756,7 @@ const simpanKempen = async () => {
 
 // ── Tutup / Buka kempen ──
 const tutupKempen = async (k) => {
-  if (!confirm(`Tutup kempen "${k.tajuk}"? Ahli tidak lagi dapat melihatnya dalam news feed.`)) return;
+  if (!await confirmAdmin(`Tutup kempen "${k.tajuk}"? Ahli tidak lagi dapat melihatnya dalam news feed.`)) return;
   try {
     await api.put(`/admin/sumbangan/kempen/${k.id}`, new URLSearchParams({ status: 'TUTUP' }));
     tunjukToast('Kempen ditutup.');

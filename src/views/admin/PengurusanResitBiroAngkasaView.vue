@@ -143,10 +143,10 @@
     <!-- MODAL JANA RESIT -->
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="showModalJana" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" @click.self="showModalJana = false">
-          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+        <div v-if="showModalJana" class="admin-dialog fixed inset-0 z-50 flex items-center justify-center p-4" @click.self="showModalJana = false">
+          <div class="bg-white rounded-2xl shadow-2xl w-full dialog-compact overflow-hidden">
             <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h3 class="font-bold text-sm text-gray-900">Jana Resit Biro Angkasa</h3>
+              <h3 class="dialog-title font-bold text-sm text-gray-900">Jana Resit Biro Angkasa</h3>
               <button @click="showModalJana = false" class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>

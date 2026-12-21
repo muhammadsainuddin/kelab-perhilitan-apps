@@ -2,12 +2,11 @@
   <Teleport to="body">
     <Transition name="drawer">
       <div v-if="show"
-        class="fixed inset-0 z-[100] flex justify-end"
-        style="background: rgba(8,28,21,0.45); backdrop-filter: blur(4px);"
+        class="admin-drawer fixed inset-0 z-[100] flex justify-end"
         @click.self="$emit('close')">
 
         <!-- Side Panel -->
-        <div class="relative flex flex-col w-full max-w-2xl h-full bg-white overflow-hidden shadow-2xl">
+        <div class="relative flex flex-col w-full dialog-wide h-full bg-white overflow-hidden shadow-2xl">
 
           <!-- ── TOP BAR ── -->
           <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0 bg-white z-10">
@@ -16,7 +15,7 @@
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
               <div>
-                <p class="text-gray-900 font-black text-sm uppercase tracking-wide leading-none">Profil Ahli 360°</p>
+                <p class="dialog-title text-gray-900 font-black text-sm uppercase tracking-wide leading-none">Profil Ahli 360°</p>
                 <p class="text-gray-400 text-xs font-mono mt-0.5">{{ ahliBase?.no_kp }}</p>
               </div>
             </div>
@@ -69,7 +68,7 @@
               </div>
 
               <!-- YURAN STRIP -->
-              <div class="mt-4 grid grid-cols-3 gap-3">
+              <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <!-- Yuran bulanan -->
                 <div :class="['col-span-1 rounded-xl border p-3.5 text-center', ahliLengkap?.is_paid ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200']">
                   <p :class="['text-xs font-bold uppercase tracking-wider', ahliLengkap?.is_paid ? 'text-emerald-500' : 'text-rose-500']">Yuran Bulanan</p>
@@ -84,15 +83,14 @@
                 </div>
 
                 <!-- Jumlah sumbangan -->
-                <div class="col-span-1 bg-linear-to-br from-[#0F4C3A] to-[#08151D] rounded-xl p-3.5 text-center relative overflow-hidden">
-                  <div class="absolute -right-3 -top-3 w-16 h-16 bg-white/5 rounded-full pointer-events-none"></div>
-                  <p class="text-xs font-bold uppercase tracking-wider text-emerald-300 relative z-10">Jumlah Sumbangan</p>
-                  <p class="text-xl font-black tabular-nums mt-1 text-white relative z-10">RM {{ jumlahSumbangan.toFixed(2) }}</p>
-                  <p class="text-xs text-white/40 mt-1 relative z-10">Yuran + Kedai</p>
+                <div class="col-span-1 bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-center">
+                  <p class="text-xs font-semibold text-emerald-800">Jumlah sumbangan</p>
+                  <p class="text-xl font-semibold tabular-nums mt-1 text-emerald-900">RM {{ jumlahSumbangan.toFixed(2) }}</p>
+                  <p class="text-xs text-emerald-800 mt-1">Yuran + Kedai</p>
                 </div>
 
                 <!-- Gred + saiz + umur -->
-                <div class="col-span-1 bg-white border border-gray-200 rounded-xl p-3.5 space-y-2">
+                <div class="col-span-2 sm:col-span-1 bg-white border border-gray-200 rounded-xl p-3.5 space-y-2">
                   <div class="flex justify-between items-center">
                     <span class="text-xs text-gray-400 font-bold uppercase">Gred</span>
                     <span class="text-sm font-black text-gray-800 uppercase">{{ ahliLengkap?.gred_sspa || '—' }}</span>
@@ -103,7 +101,7 @@
                   </div>
                   <div class="flex justify-between items-center">
                     <span class="text-xs text-gray-400 font-bold uppercase">Umur</span>
-                    <span class="text-sm font-black text-gray-800">{{ kiraUmur(ahliLengkap?.no_kp) }} thn</span>
+                    <span class="text-sm font-black text-gray-800">{{ kiraUmur(ahliLengkap?.no_kp) }}</span>
                   </div>
                 </div>
               </div>
@@ -433,10 +431,10 @@ const badgeJawatan = (j) => {
 };
 
 const kiraUmur = (ic) => {
-  if (!ic || ic.length < 6) return '—';
-  let year = parseInt(ic.substring(0, 2));
+  if (!/^\d{6}/.test(ic)) return '—';
+  let year = parseInt(String(ic).substring(0, 2));
   year += (year > parseInt(new Date().getFullYear().toString().substring(2))) ? 1900 : 2000;
-  return new Date().getFullYear() - year;
+  return (new Date().getFullYear() - year) + ' thn';
 };
 
 watch(() => props.show, async (newVal) => {

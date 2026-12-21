@@ -1,13 +1,13 @@
 
 <template>
   <Transition name="modal-fade">
-    <div v-if="show" class="fixed inset-0 z-50 flex flex-col bg-white overflow-hidden">
+    <div v-if="show" class="admin-pane fixed inset-0 z-50 flex flex-col bg-white overflow-hidden">
 
       <!-- ── Header ── -->
-      <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-start shrink-0 bg-white">
+      <div class="px-4 sm:px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row gap-3 justify-between items-start shrink-0 bg-white">
         <div class="flex-1 min-w-0 pr-4">
           <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-600">Senarai Peserta Acara</p>
-          <h3 class="text-base font-black text-gray-900 leading-tight">{{ namaAcara }}</h3>
+          <h3 class="dialog-title text-base font-black text-gray-900 leading-tight">{{ namaAcara }}</h3>
           <div v-if="hadPeserta" class="mt-2 flex items-center gap-2">
             <div class="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden max-w-48">
               <div class="h-full rounded-full transition-all duration-300"
@@ -22,7 +22,7 @@
           </div>
           <p v-else class="text-[10px] text-gray-400 mt-0.5">{{ jumlahPendaftaran }} pendaftaran · {{ jumlahOrang }} orang</p>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center flex-wrap gap-1.5 shrink-0">
           <button @click="emit('daftarPeserta')"
             class="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0F4C3A] hover:bg-[#0c3d2e] rounded-xl transition-colors">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -35,9 +35,9 @@
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
             </svg>
-            Laporan &amp; Cetak
+            Laporan Acara
           </button>
-          <button @click="emit('tutup')" class="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition-colors">✕</button>
+          <button @click="emit('tutup')" aria-label="Tutup senarai peserta" class="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-100 text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition-colors">✕</button>
         </div>
       </div>
 
@@ -119,11 +119,11 @@
         </div>
 
         <!-- Kiraan hasil ditapis -->
-        <div class="flex items-center justify-between text-[10px]">
+        <div class="flex flex-wrap gap-1 items-center justify-between text-[10px]">
           <span class="font-medium text-gray-500">
             Menunjukkan <span class="font-black text-gray-800">{{ senaraiTertapis.length }}</span> daripada <span class="font-black text-gray-800">{{ jumlahPendaftaran }}</span> pendaftaran · {{ jumlahOrangTertapis }} orang
           </span>
-          <div class="flex gap-3 font-bold">
+          <div class="flex flex-wrap gap-3 font-bold">
             <span class="text-blue-600">♂ {{ kiraBilangan('Lelaki') }}</span>
             <span class="text-pink-600">♀ {{ kiraBilangan('Perempuan') }}</span>
             <span class="text-emerald-600">✓ {{ senaraiTertapis.filter(p => p.is_paid).length }} bayar</span>
@@ -147,7 +147,7 @@
 
       <!-- ── Jadual ── -->
       <div class="flex-1 p-5 overflow-y-auto">
-        <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap justify-between items-center gap-3"><div><p class="text-sm font-bold text-emerald-900">Peserta acara dan keluarga</p><p class="text-xs text-emerald-800 mt-1">Semak nama setiap ahli keluarga serta permainan yang mereka sertai.</p></div><button type="button" @click="emit('lihatAktiviti')" class="rounded-xl px-4 py-3 bg-emerald-800 text-white text-xs font-bold">Laporan peserta &amp; cetak</button></div>
+        <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap justify-between items-center gap-3"><div><p class="text-sm font-bold text-emerald-900">Peserta acara dan keluarga</p><p class="text-xs text-emerald-800 mt-1">Semak nama setiap ahli keluarga serta permainan yang mereka sertai.</p></div><button type="button" @click="emit('lihatAktiviti')" class="rounded-xl px-4 py-3 bg-emerald-800 text-white text-xs font-bold">Laporan Acara</button></div>
         <div v-if="senarai.length === 0" class="text-center py-12 text-gray-400 italic">
           Belum ada penyertaan ahli direkodkan.
         </div>
@@ -211,7 +211,7 @@
                 </td>
                 <td class="px-4 py-3 text-gray-600">{{ p.penempatan || '—' }}</td>
                 <td class="px-4 py-3 text-center">
-                  <span class="font-bold px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md">{{ p.saiz_baju || '—' }}</span>
+                  <span class="font-bold px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md">{{ saizPendaftaran(p) }}</span>
                 </td>
                 <td class="px-4 py-3">
                   <div class="flex flex-wrap gap-1">
@@ -314,14 +314,14 @@
   <!-- ═══════ MODAL PERGERAKAN PESERTA ═══════ -->
   <Teleport to="body">
     <Transition name="modal-fade">
-      <div v-if="modalPergerakan.show" class="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div v-if="modalPergerakan.show" class="admin-dialog fixed inset-0 z-[70] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full dialog-regular overflow-hidden">
 
           <!-- Header -->
           <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-start">
             <div>
               <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-600">Maklumat Pergerakan</p>
-              <h4 class="text-sm font-black text-gray-900 leading-tight">{{ modalPergerakan.peserta?.nama_pegawai }}</h4>
+              <h4 class="dialog-title text-sm font-black text-gray-900 leading-tight">{{ modalPergerakan.peserta?.nama_pegawai }}</h4>
             </div>
             <button @click="modalPergerakan.show = false" class="w-8 h-8 flex items-center justify-center rounded-xl bg-gray-100 text-gray-400 hover:bg-gray-200 transition-colors">✕</button>
           </div>
@@ -424,6 +424,8 @@
 </template>
 
 <script setup>
+import { useAdminConfirm } from '../../composables/useAdminConfirm';
+const confirmAdmin = useAdminConfirm();
 import SemakanBayaranAcara from './SemakanBayaranAcara.vue';
 import { statusPendaftaranAcara, wangAcara } from '../../utils/acaraBayaran';
 import { ref, computed } from 'vue';
@@ -468,6 +470,10 @@ const adaFilter = computed(() =>
 );
 
 // ── Senarai unik untuk dropdown ──
+const saizPendaftaran = p => {
+  const orang = safeArr(p.peserta_json);
+  return orang?.length ? orang.map(o => o.saiz_baju || '—').join(', ') : '—';
+};
 const safeArr = (v) => {
   if (!v) return [];
   try { return Array.isArray(v) ? v : JSON.parse(v); } catch { return []; }
@@ -624,7 +630,7 @@ const simpanPergerakan = async () => {
 
 // ── Padam peserta ──
 const padamPeserta = async (p) => {
-  if (!confirm(`Buang "${p.nama_pegawai}" daripada acara ini?\n\nTindakan ini tidak boleh dibatalkan.`)) return;
+  if (!await confirmAdmin(`Buang "${p.nama_pegawai}" daripada acara ini?\n\nTindakan ini tidak boleh dibatalkan.`, 'Padam')) return;
   try {
     const res = await api.delete(`/acara/admin/padam-peserta/${p.id}`);
     if (res.data.success) {

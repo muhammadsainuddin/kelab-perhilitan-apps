@@ -974,10 +974,9 @@
     <!-- ═══ MODAL TUNTUTAN MAKSWIP ═══ -->
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="showModalTuntutan" class="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style="background: rgba(0,0,0,0.55); backdrop-filter: blur(4px);"
+        <div v-if="showModalTuntutan" class="admin-dialog fixed inset-0 z-50 flex items-center justify-center p-4"
           @click.self="showModalTuntutan = false">
-          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-gray-100 overflow-hidden">
+          <div class="bg-white rounded-2xl shadow-2xl w-full dialog-regular border border-gray-100 overflow-hidden">
 
             <!-- Header -->
             <div class="px-6 py-4 bg-[#0F4C3A] flex items-center justify-between">
@@ -985,7 +984,7 @@
                 <svg class="w-4.5 h-4.5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                <p class="font-bold text-white text-sm">{{ tuntutanDieditId ? 'Kemaskini Tuntutan MAKSWIP' : 'Rekod Tuntutan MAKSWIP' }}</p>
+                <p class="dialog-title font-bold text-white text-sm">{{ tuntutanDieditId ? 'Kemaskini Tuntutan MAKSWIP' : 'Rekod Tuntutan MAKSWIP' }}</p>
               </div>
               <button @click="showModalTuntutan = false" class="text-white/60 hover:text-white p-1 rounded transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -1093,12 +1092,11 @@
     <!-- ═══ MODAL VIEW SUMBANGAN ═══ -->
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="showViewSumbangan" class="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style="background:rgba(0,0,0,0.5);backdrop-filter:blur(4px)"
+        <div v-if="showViewSumbangan" class="admin-dialog fixed inset-0 z-50 flex items-center justify-center p-4"
           @click.self="showViewSumbangan = false">
-          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-gray-100 overflow-hidden">
+          <div class="bg-white rounded-2xl shadow-2xl w-full dialog-compact border border-gray-100 overflow-hidden">
             <div class="px-6 py-4 bg-amber-500 flex items-center justify-between">
-              <p class="font-bold text-white text-sm">Maklumat Sumbangan</p>
+              <p class="dialog-title font-bold text-white text-sm">Maklumat Sumbangan</p>
               <button @click="showViewSumbangan = false" class="text-white/70 hover:text-white p-1 rounded transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
@@ -1152,12 +1150,11 @@
     <!-- ═══ MODAL EDIT SUMBANGAN ═══ -->
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="showEditSumbangan" class="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style="background:rgba(0,0,0,0.5);backdrop-filter:blur(4px)"
+        <div v-if="showEditSumbangan" class="admin-dialog fixed inset-0 z-50 flex items-center justify-center p-4"
           @click.self="showEditSumbangan = false">
-          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-gray-100 overflow-hidden">
+          <div class="bg-white rounded-2xl shadow-2xl w-full dialog-compact border border-gray-100 overflow-hidden">
             <div class="px-6 py-4 bg-amber-500 flex items-center justify-between">
-              <p class="font-bold text-white text-sm">Edit Sumbangan</p>
+              <p class="dialog-title font-bold text-white text-sm">Edit Sumbangan</p>
               <button @click="showEditSumbangan = false" class="text-white/70 hover:text-white p-1 rounded transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
@@ -1241,16 +1238,15 @@
     <!-- ── Modal Edit Transaksi ── -->
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="showEditModal" class="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style="background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);"
+        <div v-if="showEditModal" class="admin-dialog fixed inset-0 z-50 flex items-center justify-center p-4"
           @click.self="showEditModal = false">
-          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+          <div class="bg-white rounded-2xl shadow-2xl w-full dialog-regular overflow-hidden">
 
             <!-- Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
               <div>
                 <p class="text-[9px] font-black uppercase tracking-[0.2em] text-[#0F4C3A]">Lejar Kewangan</p>
-                <h3 class="text-[15px] font-black text-gray-900">Kemaskini Rekod</h3>
+                <h3 class="dialog-title text-[15px] font-black text-gray-900">Kemaskini Rekod</h3>
               </div>
               <button @click="showEditModal = false"
                 class="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:bg-gray-100 transition-colors">
@@ -1970,10 +1966,9 @@
     <!-- ═══ MODAL DETAIL TRANSAKSI ═══ -->
     <Teleport to="body">
       <Transition name="fade">
-        <div v-if="txDetail" class="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style="background:rgba(0,0,0,0.55);backdrop-filter:blur(4px)"
+        <div v-if="txDetail" class="admin-dialog fixed inset-0 z-50 flex items-center justify-center p-4"
           @click.self="txDetail = null">
-          <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+          <div class="bg-white rounded-2xl shadow-2xl w-full dialog-wide flex flex-col">
 
             <!-- Header -->
             <div class="flex items-start justify-between px-6 py-4 border-b border-gray-100 shrink-0">
@@ -2104,6 +2099,8 @@
 </template>
 
 <script setup>
+import { useAdminConfirm } from '../../composables/useAdminConfirm';
+const confirmAdmin = useAdminConfirm();
 import { ref, computed, onMounted, nextTick, watch } from 'vue';
 import { Chart, registerables } from 'chart.js';
 import api from '../../services/api';
@@ -2813,7 +2810,7 @@ const simpanEdit = async () => {
     toast.amaran('Sila isi kategori dan amaun yang sah.'); return;
   }
   const jenis = formEdit.value.jenis_aliran === 'MASUK' ? 'DEBIT' : 'KREDIT';
-  const sahkan = confirm(
+  const sahkan = await confirmAdmin(
     `Sahkan kemaskini rekod ini?\n\n` +
     `Jenis   : ${jenis}\n` +
     `Kategori: ${formEdit.value.kategori}\n` +
@@ -2856,7 +2853,7 @@ const simpanEdit = async () => {
 };
 
 const padamTx = async (tx) => {
-  if (!confirm(`Padam rekod ${tx.jenis_aliran === 'MASUK' ? 'DEBIT' : 'KREDIT'} ${fmt(tx.amaun)}?\n\nTindakan ini tidak boleh dibatalkan.`)) return;
+  if (!await confirmAdmin(`Padam rekod ${tx.jenis_aliran === 'MASUK' ? 'DEBIT' : 'KREDIT'} ${fmt(tx.amaun)}?\n\nTindakan ini tidak boleh dibatalkan.`, 'Padam')) return;
   try {
     const { data } = await api.delete(`/admin/kewangan/transaksi/${tx.id}`);
     if (data.success) {
@@ -2982,7 +2979,7 @@ const bukaEditTuntutan = (t) => {
 };
 
 const padamTuntutan = async (t) => {
-  if (!confirm(`Padam tuntutan MAKSWIP bagi “${t.nama_acara}”? Rekod ini dan entri ledger berkaitan akan dipadam.`)) return;
+  if (!await confirmAdmin(`Padam tuntutan MAKSWIP bagi “${t.nama_acara}”? Rekod ini dan entri ledger berkaitan akan dipadam.`, 'Padam')) return;
   try {
     const { data } = await api.delete(`/admin/kewangan/tuntutan-makswip/${t.id}`);
     if (data.success) {
@@ -3083,7 +3080,7 @@ const simpanEditSumbangan = async () => {
 };
 
 const padamRekodSumbangan = async (r) => {
-  if (!confirm(`Padam sumbangan "${r.nama_syarikat}" (${fmt(r.amaun)})?\n\nTindakan ini tidak boleh dibatalkan.`)) return;
+  if (!await confirmAdmin(`Padam sumbangan "${r.nama_syarikat}" (${fmt(r.amaun)})?\n\nTindakan ini tidak boleh dibatalkan.`, 'Padam')) return;
   try {
     const { data } = await api.delete(`/admin/kewangan/sumbangan/${r.id}`);
     if (data.success) await muatSumbangan();
@@ -3211,7 +3208,7 @@ const handleCsvSumbangan = async (e) => {
       senarai.push({ nama_syarikat: nama, nama_penyumbang: nama, amaun, nama_acara: k[2] || 'Umum', program: k[2] || null, tarikh: k[3] || null });
     }
     if (senarai.length === 0) { toast.amaran('Tiada data sah dijumpai dalam CSV. Format: nama_syarikat, amaun, nama_acara, tarikh'); return; }
-    if (!confirm(`${senarai.length} rekod sumbangan dikesan. Teruskan import?`)) return;
+    if (!await confirmAdmin(`${senarai.length} rekod sumbangan dikesan. Teruskan import?`)) return;
     const { data } = await api.post('/admin/kewangan/sumbangan/import', { senarai });
     if (data.success) {
       toast.sukses(data.message || 'Import CSV berjaya.');
