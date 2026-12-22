@@ -147,7 +147,7 @@
 
       <!-- ── Jadual ── -->
       <div class="flex-1 p-5 overflow-y-auto">
-        <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap justify-between items-center gap-3"><div><p class="text-sm font-bold text-emerald-900">Peserta acara dan keluarga</p><p class="text-xs text-emerald-800 mt-1">Semak nama setiap ahli keluarga serta permainan yang mereka sertai.</p></div><button type="button" @click="emit('lihatAktiviti')" class="rounded-xl px-4 py-3 bg-emerald-800 text-white text-xs font-bold">Laporan Acara</button></div>
+        <div v-if="hariKeluarga(acara)" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap justify-between items-center gap-3"><div><p class="text-sm font-bold text-emerald-900">Peserta acara dan keluarga</p><p class="text-xs text-emerald-800 mt-1">Semak nama setiap ahli keluarga serta permainan yang mereka sertai.</p></div><button type="button" @click="emit('lihatAktiviti')" class="rounded-xl px-4 py-3 bg-emerald-800 text-white text-xs font-bold">Laporan Acara</button></div>
         <div v-if="senarai.length === 0" class="text-center py-12 text-gray-400 italic">
           Belum ada penyertaan ahli direkodkan.
         </div>
@@ -168,14 +168,14 @@
               <tr>
                 <th class="px-4 py-3">No.</th>
                 <th class="px-4 py-3">Nama Penuh</th>
-                <th class="px-4 py-3 text-center">Bil. Orang</th>
+                <th v-if="!acaraSukan(acara)" class="px-4 py-3 text-center">Bil. Orang</th>
                 <th class="px-4 py-3">No. KP</th>
                 <th class="px-4 py-3 text-center">Jantina</th>
                 <th class="px-4 py-3 text-center">Umur</th>
                 <th class="px-4 py-3">Gred SSPA</th>
                 <th class="px-4 py-3">Penempatan / PTJ</th>
                 <th class="px-4 py-3 text-center">Saiz</th>
-                <th class="px-4 py-3">Sukan Dipilih</th>
+                <th v-if="acaraSukan(acara)" class="px-4 py-3">Sukan Dipilih</th>
                 <th class="px-4 py-3 text-center">Yuran tahunan</th>
                 <th class="px-4 py-3 text-center">Bayaran acara / Peserta</th>
                 <th class="px-4 py-3 text-center">Pergerakan</th>
@@ -192,8 +192,8 @@
                     {{ p.no_ahli ? 'Ahli: ' + p.no_ahli : 'Bukan Ahli' }}
                   </div>
                 </td>
-                <td class="px-4 py-3 text-center">
-                  <input type="number" min="1" :disabled="!!p.peserta_json || p.kaedah_bayaran_snapshot !== 'PERCUMA'" :value="p.bilangan_orang || 1" @change="kemaskiniBilanganOrang(p, $event)"
+                <td v-if="!acaraSukan(acara)" class="px-4 py-3 text-center">
+                  <input type="number" min="1" :disabled="hariKeluarga(acara) || !!p.peserta_json || p.kaedah_bayaran_snapshot !== 'PERCUMA'" :value="p.bilangan_orang || 1" @change="kemaskiniBilanganOrang(p, $event)"
                     class="w-16 rounded-lg border border-violet-200 bg-violet-50 px-2 py-1 text-center font-black text-violet-700 outline-none focus:ring-2 focus:ring-violet-300">
                 </td>
                 <td class="px-4 py-3 font-mono text-gray-700 tracking-wide">{{ p.no_kp }}</td>
@@ -213,7 +213,7 @@
                 <td class="px-4 py-3 text-center">
                   <span class="font-bold px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md">{{ saizPendaftaran(p) }}</span>
                 </td>
-                <td class="px-4 py-3">
+                <td v-if="acaraSukan(acara)" class="px-4 py-3">
                   <div class="flex flex-wrap gap-1">
                     <span v-for="sukan in safeArr(p.sukan_dipilih)" :key="sukan"
                       class="px-2 py-0.5 bg-indigo-50 border border-indigo-100 text-indigo-700 font-bold rounded text-[10px]">
@@ -428,14 +428,16 @@ import { useAdminConfirm } from '../../composables/useAdminConfirm';
 const confirmAdmin = useAdminConfirm();
 import SemakanBayaranAcara from './SemakanBayaranAcara.vue';
 import { statusPendaftaranAcara, wangAcara } from '../../utils/acaraBayaran';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import api from '../../services/api';
 import { useToast } from '../../composables/useToast';
 
 const toast = useToast();
 const pesertaBayaran = ref(null);
 
+import { hariKeluarga, acaraSukan } from '../../utils/acaraKategori.js';
 const props = defineProps({
+  acara: Object,
   show: Boolean,
   kaedahBayaran: { type: String, default: 'PERCUMA' },
   namaAcara: { type: String, default: '' },
@@ -464,6 +466,7 @@ const resetFilter = () => {
   filterYuran.value = '';
 };
 
+watch(() => props.acaraId, resetFilter);
 const adaFilter = computed(() =>
   carian.value || filterSukan.value || filterGred.value ||
   filterPenempatan.value || filterJantina.value !== 'Semua' || filterYuran.value
@@ -472,11 +475,14 @@ const adaFilter = computed(() =>
 // ── Senarai unik untuk dropdown ──
 const saizPendaftaran = p => {
   const orang = safeArr(p.peserta_json);
-  return orang?.length ? orang.map(o => o.saiz_baju || '—').join(', ') : '—';
+  return orang.length ? orang.map(o => o.saiz_baju || '—').join(', ') : (acaraSukan(props.acara) && p.saiz_baju) || '—';
 };
 const safeArr = (v) => {
   if (!v) return [];
-  try { return Array.isArray(v) ? v : JSON.parse(v); } catch { return []; }
+  try {
+    const values = Array.isArray(v) ? v : JSON.parse(v);
+    return Array.isArray(values) ? values : [];
+  } catch { return []; }
 };
 
 const rankGred = (gred) => {

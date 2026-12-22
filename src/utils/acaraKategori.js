@@ -1,6 +1,9 @@
+export const hariKeluarga = acara => acara?.kategori_acara === 'HARI_KELUARGA';
+export const acaraSukan = acara => (acara?.kategori_acara || acara?.jenis_acara) === 'SUKAN';
+
 export const kategoriAcara = [
   { id: 'HARI_KELUARGA', jenis: 'SOSIAL', nama: 'Hari keluarga', bantuan: 'Keluarga, sukaneka dan aktiviti bersama', contoh: 'Hari Keluarga PERHILITAN 2027' },
-  { id: 'SUKAN', jenis: 'SUKAN', nama: 'Sukan & pertandingan', bantuan: 'Karnival sukan dan kejohanan', contoh: 'Karnival Sukan PERHILITAN 2027' },
+  { id: 'SUKAN', jenis: 'SUKAN', nama: 'Sukan & permainan', bantuan: 'Pendaftaran atlet, pilihan sukan dan jersi', contoh: 'Karnival Sukan PERHILITAN 2027' },
   { id: 'JAMUAN', jenis: 'SOSIAL', nama: 'Jamuan & sambutan', bantuan: 'Makan malam, hari raya dan penghargaan', contoh: 'Majlis Makan Malam PERHILITAN 2027' },
   { id: 'REKREASI', jenis: 'SOSIAL', nama: 'Rekreasi & lawatan', bantuan: 'Lawatan, perkhemahan dan aktiviti luar', contoh: 'Lawatan Kelab PERHILITAN 2027' },
   { id: 'MESYUARAT', jenis: 'MESYUARAT', nama: 'Mesyuarat', bantuan: 'Mesyuarat agung dan perjumpaan ahli', contoh: 'Mesyuarat Agung Kelab PERHILITAN 2027' },

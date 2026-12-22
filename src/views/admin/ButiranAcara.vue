@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { labelKategoriAcara } from '../../utils/acaraKategori';
 import AdminIcon from './AdminIcon.vue';
 import { wajibSaiz } from '../../utils/acaraSaiz.js';
+import { hariKeluarga } from '../../utils/acaraKategori.js';
 
 const props = defineProps({
   acara: { type: Object, required: true },
@@ -116,7 +117,7 @@ onMounted(() => dialog.value.showModal());
           <button class="danger" @click="emit('padam', acara)"><AdminIcon name="trash"/>Padam</button>
           <button @click="tindakan('edit')"><AdminIcon name="edit"/>Kemas kini</button>
           <button @click="tindakan('laporan')"><AdminIcon name="chart"/>Laporan Acara</button>
-          <button class="games" @click="tindakan('aktiviti')"><AdminIcon name="flag"/>Peserta &amp; sukaneka</button>
+          <button v-if="hariKeluarga(acara)" class="games" @click="tindakan('aktiviti')"><AdminIcon name="flag"/>Peserta &amp; sukaneka</button>
           <button class="primary" @click="tindakan('peserta')"><AdminIcon name="users"/>Peserta &amp; bayaran</button>
         </footer>
       </div>
@@ -219,6 +220,7 @@ footer button { gap:8px; padding:9px 14px; min-height:42px; font-size:15px; font
   footer { display:grid; grid-template-columns:repeat(6,1fr); padding:10px }
   footer button { grid-column:span 2; padding:6px; line-height:1.25 }
   .games,.primary { grid-row:1; grid-column:span 3 }
+  .primary:nth-child(4) { grid-column:span 6 }
   .danger { margin:0 }
 }
 @media(max-width:550px) {

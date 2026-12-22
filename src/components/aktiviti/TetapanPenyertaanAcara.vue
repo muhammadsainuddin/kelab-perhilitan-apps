@@ -16,7 +16,7 @@
     <label class="flex items-start gap-3 text-sm text-gray-700">
       <input v-if="form.kategori_acara === 'HARI_KELUARGA'" type="checkbox" checked disabled class="mt-1">
       <input v-else v-model="form.perlu_saiz_baju" type="checkbox" class="mt-1 accent-emerald-700">
-      <span>Wajib isi saiz baju setiap peserta<span class="block text-xs text-gray-500 mt-1">{{ form.kategori_acara === 'HARI_KELUARGA' ? 'Wajib untuk Hari Keluarga, termasuk ahli keluarga dan tetamu.' : 'Termasuk peserta tambahan di bawah satu pendaftaran.' }}</span></span>
+      <span>Wajib isi saiz baju setiap peserta<span class="block text-xs text-gray-500 mt-1">{{ form.kategori_acara === 'HARI_KELUARGA' ? 'Wajib untuk Hari Keluarga, termasuk ahli keluarga dan tetamu.' : form.kategori_acara === 'SUKAN' ? 'Seorang atlet untuk setiap pendaftaran. Saiz jersi standard XS hingga 5XL.' : 'Peserta perlu memilih saiz semasa pendaftaran.' }}</span></span>
     </label>
     <label class="flex items-start gap-3 text-sm text-gray-700">
       <input v-model="form.wajib_yuran_tahunan" type="checkbox" class="mt-1 accent-emerald-700">

@@ -372,7 +372,7 @@
                 <p v-if="acaraTerpilih.kaedah_bayaran !== 'PERCUMA'" class="text-xs">{{ acaraTerpilih.kaedah_bayaran === 'TOYYIBPAY_FPX' ? 'Bayar melalui FPX ToyyibPay' : 'Bayar QR dan hantar resit untuk semakan' }}</p>
                 <p v-if="acaraTerpilih.tarikh_tamat" class="text-xs">Acara hingga {{ formatTarikh(acaraTerpilih.tarikh_tamat) }}</p>
                 <p v-if="acaraTerpilih.pakej_peserta" class="whitespace-pre-line">{{ acaraTerpilih.pakej_peserta }}</p>
-                <button type="button" @click="acaraAktiviti = acaraTerpilih" class="w-full rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold py-3 mb-3">Lihat aktiviti &amp; permainan</button>
+                <button v-if="hariKeluarga(acaraTerpilih)" type="button" @click="acaraAktiviti = acaraTerpilih" class="w-full rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold py-3 mb-3">Lihat aktiviti &amp; permainan</button>
                 <ol v-if="safeParseJSON(acaraTerpilih.senarai_aktiviti).length" class="list-decimal pl-5 space-y-1"><li v-for="aktiviti in safeParseJSON(acaraTerpilih.senarai_aktiviti)" :key="aktiviti">{{ aktiviti }}</li></ol>
                 <p class="text-xs">{{ Number(acaraTerpilih.wajib_yuran_tahunan) ? 'Pendaftar utama wajib menjelaskan yuran tahunan.' : 'Yuran tahunan tidak diwajibkan untuk acara ini.' }}</p>
                 <p v-if="acaraTerpilih.nama_urusetia" class="font-bold">Urusetia: {{ acaraTerpilih.nama_urusetia }}</p>
@@ -512,6 +512,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { hariKeluarga } from '../../utils/acaraKategori.js';
 import PanelAktivitiAcara from '../../components/aktiviti/PanelAktivitiAcara.vue';
 import PendaftaranAcaraApps from '../../components/aktiviti/PendaftaranAcaraApps.vue';
 import { labelKategoriAcara } from '../../utils/acaraKategori';

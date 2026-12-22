@@ -1,6 +1,7 @@
 <script setup>
 import { saizStandard, ukuranKids } from '../../utils/acaraSaiz.js';
 const saiz = defineModel({ type:String, required:true });
+defineProps({ kids:{ type:Boolean, default:true } });
 </script>
 
 <template>
@@ -11,7 +12,7 @@ const saiz = defineModel({ type:String, required:true });
       <optgroup label="Standard">
         <option v-for="s in saizStandard" :key="s" :value="s">{{ s }}</option>
       </optgroup>
-      <optgroup label="Kanak-kanak">
+      <optgroup v-if="kids" label="Kanak-kanak">
         <option v-for="s in ukuranKids" :key="s.saiz" :value="s.saiz">{{ s.saiz }}</option>
       </optgroup>
     </select>

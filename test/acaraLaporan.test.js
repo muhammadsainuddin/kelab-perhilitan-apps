@@ -2,6 +2,16 @@
 import assert from 'node:assert/strict';
 import { binaLaporanPeserta, htmlLaporanPeserta, PTJ_KOSONG } from '../src/utils/acaraLaporan.js';
 import { kiraBaju, wajibSaiz, saizBajuAcara } from '../src/utils/acaraSaiz.js';
+import { acaraSukan, hariKeluarga } from '../src/utils/acaraKategori.js';
+
+test('paparan kategori membezakan sukan lama, Hari Keluarga dan program biasa', () => {
+  assert.equal(acaraSukan({jenis_acara:'SUKAN'}),true);
+  assert.equal(hariKeluarga({jenis_acara:'SUKAN'}),false);
+  assert.equal(hariKeluarga({kategori_acara:'HARI_KELUARGA',jenis_acara:'SOSIAL'}),true);
+  assert.equal(hariKeluarga({kategori_acara:'JAMUAN',jenis_acara:'SOSIAL'}),false);
+  const html=htmlLaporanPeserta({acara:{nama_acara:'Jamuan'},laporan:binaLaporanPeserta(fixture()),mod:'program'});
+  assert.doesNotMatch(html,/sukaneka|keluarga|jersi/i);
+});
 
 test('tempahan baju mengira setiap peserta sekali, mengetepikan saiz lama dan melindungi identiti pada PDF', () => {
   const data=fixture();
@@ -38,6 +48,28 @@ const fixture = () => ({
     {id:13,nama:'Makan malam',jenis:'ATUR_CARA',penyertaan:[]}
   ]
 });
+test('jadual aktiviti dan cetakan mengasingkan makan malam daripada setiap permainan sukaneka', () => {
+  const data = fixture();
+  const game = data.aktiviti[1], dinner = data.aktiviti[3];
+  game.nama='Sukaneka';
+  game.sub_sukaneka=['Tiup tepung','Lari dalam guni'];
+  game.penyertaan[0].sub_sukaneka=['Tiup tepung','Lari dalam guni'];
+  game.penyertaan[1].sub_sukaneka=['Lari dalam guni'];
+  dinner.jenis='INDIVIDU';
+  dinner.penyertaan=[{id:7,penyertaan_id:2,peserta_id:'bibi'}];
+  const laporan = binaLaporanPeserta(data,{aktiviti:game.id,sub:'Tiup tepung'});
+  assert.deepEqual(laporan.peserta.map(p=>[p.nama,p.pendaftar,p.pendaftaran_id]),[['Aina','Ali',1]]);
+  assert.equal(laporan.rumusan.orang,1);
+  assert.equal(binaLaporanPeserta(data,{aktiviti:game.id,sub:'Lari dalam guni'}).rumusan.orang,2);
+  assert.equal(binaLaporanPeserta(data,{daftar:1,carian:'#1'}).rumusan.orang,3);
+  const html=htmlLaporanPeserta({mod:'aktiviti',tajuk:'Tiup tepung <script>',aktiviti:game,sub:'Tiup tepung',laporan});
+  assert.match(html,/Aina/);
+  assert.doesNotMatch(html,/Bibi|Lari dalam guni|Makan malam|<script>/);
+  const htmlDinner=htmlLaporanPeserta({mod:'aktiviti',tajuk:dinner.nama,aktiviti:dinner,laporan:binaLaporanPeserta(data,{aktiviti:dinner.id})});
+  assert.match(htmlDinner,/Bibi/);
+  assert.doesNotMatch(htmlDinner,/Sukaneka|sukaneka|Lari dalam guni|Aina/);
+});
+
 test('rumusan mengira orang berbeza, penyertaan, PTJ, bayaran dan rekod keluarga lama dengan tepat',()=>{
   const report=binaLaporanPeserta(fixture());
   assert.deepEqual(report.rumusan,{orang:9,pendaftaran:4,ptj:2,pesertaPermainan:4,penyertaan:6,acaraSahaja:5,disahkan:4,belumDisahkan:5,belumLengkap:3,tanpaPtj:3,dewasa:3,kanak:2,umurBelumDiisi:4});

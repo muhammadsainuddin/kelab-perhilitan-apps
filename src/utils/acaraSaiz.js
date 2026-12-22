@@ -1,3 +1,4 @@
+import { hariKeluarga, acaraSukan } from './acaraKategori.js';
 export const saizStandard = ['XS','S','M','L','XL','2XL','3XL','4XL','5XL'];
 // Ukuran dalam inci mengikut carta pembekal.
 export const ukuranKids = [
@@ -8,7 +9,11 @@ export const ukuranKids = [
   { saiz:'Kids 32', bahu:13.5, dada:33, lengan:6.5, panjang:21.5 },
 ];
 export const saizBajuAcara = [...saizStandard, ...ukuranKids.map(item => item.saiz)];
-export const wajibSaiz = acara => acara?.kategori_acara === 'HARI_KELUARGA' || Boolean(Number(acara?.perlu_saiz_baju));
+export const wajibSaiz = acara => hariKeluarga(acara) || Boolean(Number(acara?.perlu_saiz_baju));
+export function saizProfil(acara, value) {
+  const size = saizSah(value);
+  return acaraSukan(acara) && !saizStandard.includes(size) ? '' : size;
+}
 export function saizSah(value) {
   const size = String(value ?? '').trim().toUpperCase();
   if (size === 'XXL') return '2XL';

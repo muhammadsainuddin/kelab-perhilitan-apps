@@ -9,24 +9,43 @@
         <div class="overflow-y-auto p-5 space-y-4">
           <p v-if="error" role="alert" class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-sm text-rose-800">{{ error }}</p>
           <p v-if="message" role="status" class="bg-emerald-50 rounded-xl p-3 text-sm text-emerald-800">{{ message }}</p>
-          <button ref="butangAktiviti" type="button" @click="paparanAktiviti = true" :disabled="busy || loading" class="secondary w-full">Lihat aktiviti &amp; sertai permainan</button>
+          <button v-if="keluarga" ref="butangAktiviti" type="button" @click="paparanAktiviti = true" :disabled="busy || loading" class="secondary w-full">{{ dikunci ? 'Lihat aktiviti' : 'Lihat aktiviti & sertai permainan' }}</button>
           <p v-if="loading" class="text-sm text-gray-500">Memuatkan pendaftaran…</p>
           <template v-else-if="pendaftaran">
             <p class="font-bold rounded-xl p-3" :class="['DISAHKAN','PERCUMA'].includes(pendaftaran.status_bayaran) ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'">{{ statusPendaftaranAcara(pendaftaran.status_bayaran) }}</p>
             <p v-if="pendaftaran.sumber_pendaftaran === 'ADMIN'" class="text-xs text-emerald-800">Pendaftaran ini dibuat oleh urusetia bagi pihak anda.</p>
             <p class="text-2xl font-black text-gray-900">{{ wangAcara(pendaftaran.jumlah_bayaran) }}</p>
             <p class="text-sm text-gray-500">{{ pendaftaran.bilangan_orang }} peserta × {{ wangAcara(pendaftaran.harga_seorang) }} seorang</p>
-            <ul class="space-y-2 text-sm text-gray-700"><li v-for="(orang, index) in pendaftaran.peserta" :key="index">{{ index + 1 }}. {{ orang.nama }} · {{ orang.hubungan }}<span v-if="orang.umur != null"> &middot; {{ orang.umur }} tahun</span><span v-if="orang.saiz_baju"> · Tshirt {{ orang.saiz_baju }}</span></li></ul>
-            <section v-if="!['BATAL','TAMAT_TEMPOH'].includes(pendaftaran.status_bayaran)" class="rounded-2xl border border-emerald-200 p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-gray-900">Penyertaan sukaneka &amp; aktiviti keluarga</h3><button type="button" @click="paparanAktiviti = true" :disabled="busy" class="text-xs font-bold text-emerald-700">Urus aktiviti</button></div>
+            <p v-if="dikunci" role="status" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <strong class="block">Penyertaan dikunci oleh admin</strong>
+              Hubungi urus setia jika perlu mengubah saiz baju, maklumat peserta atau penyertaan.
+            </p>
+            <ul v-if="keluargaAktif" class="space-y-2 text-sm text-gray-700">
+              <li v-for="(orang,index) in pendaftaran.peserta" :key="orang.id || index" class="flex items-center gap-2 rounded-xl bg-slate-50 p-3">
+                <div class="min-w-0 flex-1 break-words">
+                  <p class="font-semibold">{{ orang.nama }}</p>
+                  <p>{{ orang.hubungan }}<span v-if="orang.umur != null"> · {{ orang.umur }} tahun</span><span v-if="orang.saiz_baju"> · Baju {{ orang.saiz_baju }}</span></p>
+                </div>
+                <button v-if="bolehSunting" type="button" :disabled="busy || loadingRingkasan"
+                  class="shrink-0 rounded-lg border border-emerald-200 bg-white px-3 py-2 font-semibold text-emerald-800"
+                  :aria-label="'Kemas kini ' + orang.nama" @click="sunting(orang,index)">Kemas kini</button>
+              </li>
+            </ul>
+            <ul v-else class="space-y-2 text-sm text-gray-700"><li v-for="(orang, index) in pendaftaran.peserta" :key="index">{{ index + 1 }}. {{ orang.nama }} · {{ orang.hubungan }}<span v-if="orang.umur != null"> &middot; {{ orang.umur }} tahun</span><span v-if="orang.saiz_baju"> · Tshirt {{ orang.saiz_baju }}</span></li></ul>
+            <section v-if="keluargaAktif" class="rounded-2xl border border-emerald-200 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-gray-900">Penyertaan sukaneka &amp; aktiviti keluarga</h3><button v-if="!dikunci" type="button" @click="paparanAktiviti = true" :disabled="busy" class="text-xs font-bold text-emerald-700">Urus aktiviti</button></div>
               <p v-if="loadingRingkasan" class="text-xs text-gray-500">Memuatkan penyertaan yang disimpan...</p>
               <div v-else-if="ralatRingkasan" class="space-y-2"><p class="text-xs text-amber-800">{{ ralatRingkasan }}</p><button type="button" @click="muatRingkasan" class="secondary">Cuba semula</button></div>
               <template v-else>
                 <div v-for="a in ringkasanPermainan" :key="a.id" class="rounded-xl bg-emerald-50 p-3 space-y-1"><p class="text-xs font-bold text-emerald-800">Sudah berdaftar</p><h4 class="text-sm font-bold text-gray-900">{{ a.nama }}</h4><p v-for="entry in a.penyertaan" :key="entry.id" class="text-sm text-gray-700">{{ namaPesertaAktiviti(entry.peserta_id) }}<span v-if="entry.pasukan"> &middot; Pasukan {{ entry.pasukan }}</span></p><p v-if="a.masa" class="text-xs text-gray-500">{{ new Date(a.masa + '+08:00').toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' }) }}<span v-if="a.lokasi"> &middot; {{ a.lokasi }}</span></p></div>
                 <p v-if="!ringkasanPermainan.length" class="text-sm text-gray-500">Belum ada penyertaan permainan. Pendaftaran kehadiran acara anda tetap direkodkan.</p>
-                <button type="button" @click="paparanAktiviti = true" :disabled="busy" class="secondary w-full">{{ ringkasanPermainan.length ? 'Lihat / ubah penyertaan permainan' : 'Pilih aktiviti untuk keluarga' }}</button>
+                <button v-if="!dikunci" type="button" @click="paparanAktiviti = true" :disabled="busy" class="secondary w-full">{{ ringkasanPermainan.length ? 'Lihat / ubah penyertaan permainan' : 'Pilih aktiviti untuk keluarga' }}</button>
               </template>
             </section>
+            <div v-if="individu && sukanBerdaftar.length" class="rounded-xl bg-emerald-50 text-emerald-900 p-4">
+              <h3 class="font-semibold">Sukan dipilih</h3>
+              <p class="text-sm">{{ sukanBerdaftar.join(' · ') }}</p>
+            </div>
             <p v-if="pendaftaran.rujukan_bayaran" class="text-xs break-all text-gray-500">Rujukan: {{ pendaftaran.rujukan_bayaran }}</p>
             <p v-if="pendaftaran.sebab_tolak" class="bg-rose-50 text-rose-800 p-3 rounded-xl text-sm">{{ pendaftaran.sebab_tolak }}</p>
             <template v-if="!['BATAL','TAMAT_TEMPOH','DISAHKAN','PERCUMA'].includes(pendaftaran.status_bayaran)">
@@ -57,16 +76,16 @@
             </template>
             <button v-if="pendaftaran.resit_file" type="button" :disabled="busy" @click="muatTurunResit" class="secondary w-full">Simpan / kongsi resit dihantar</button>
             <a v-if="pendaftaran.link_google_form" :href="pendaftaran.link_google_form" target="_blank" rel="noopener noreferrer" class="block text-sm text-emerald-700 underline">Isi borang maklumat tambahan</a>
-            <button v-if="['BATAL','TAMAT_TEMPOH'].includes(pendaftaran.status_bayaran) && !acara.pendaftaran_ditutup" @click="pendaftaran = null" class="primary w-full">Daftar semula</button>
-            <button v-else-if="['MENUNGGU_BAYARAN','PERCUMA'].includes(pendaftaran.status_bayaran) && !pendaftaran.bill && !pendaftaran.resit_file" @click="batal" :disabled="busy" class="text-sm text-rose-700 font-bold w-full py-2">Batalkan pendaftaran</button>
+            <button v-if="!dikunci && ['BATAL','TAMAT_TEMPOH'].includes(pendaftaran.status_bayaran) && !acara.pendaftaran_ditutup" @click="pendaftaran = null" class="primary w-full">Daftar semula</button>
+            <button v-else-if="!dikunci && ['MENUNGGU_BAYARAN','PERCUMA'].includes(pendaftaran.status_bayaran) && !pendaftaran.bill && !pendaftaran.resit_file" @click="batal" :disabled="busy" class="text-sm text-rose-700 font-bold w-full py-2">Batalkan pendaftaran</button>
           </template>
           <form v-else @submit.prevent="hantar" class="space-y-4">
             <div class="bg-emerald-50 rounded-xl p-3 text-sm text-emerald-900">
               <p class="font-bold">{{ acara?.kaedah_bayaran === 'PERCUMA' ? 'Penyertaan percuma' : `${wangAcara(acara?.harga_seorang)} setiap peserta` }}</p>
               <p v-if="acara?.pakej_peserta" class="mt-1 whitespace-pre-line">{{ acara.pakej_peserta }}</p>
             </div>
-            <p class="text-sm text-gray-500">Maklumat anda diambil daripada profil apps. Tambah peserta lain jika hadir bersama keluarga atau tetamu.</p>
-            <UkuranBajuKids v-if="wajibSaiz(acara)" />
+            <p class="text-sm text-gray-500">Maklumat anda diambil daripada profil apps. <span v-if="keluarga">Tambah peserta lain jika hadir bersama keluarga atau tetamu.</span><span v-else-if="individu"> Pendaftaran sukan adalah secara individu.</span></p>
+            <UkuranBajuKids v-if="!individu && wajibSaiz(acara)" />
             <fieldset v-for="(orang, index) in peserta" :key="orang.key" class="rounded-2xl border border-gray-200 p-4 space-y-3">
               <legend class="text-sm font-bold px-1">{{ index === 0 ? 'Anda (ahli)' : `Peserta ${index + 1}` }}</legend>
               <div v-if="index === 0" class="rounded-xl bg-emerald-50 p-3">
@@ -75,14 +94,14 @@
                 <p v-if="!namaAhli" class="text-xs text-rose-700 mt-1">Sila lengkapkan nama dalam profil apps sebelum mendaftar.</p>
               </div>
               <label v-else class="block text-sm font-semibold">Nama penuh *<input v-model="orang.nama" maxlength="150" required class="field mt-1" autocomplete="name"></label>
-              <label class="block text-sm font-semibold">Umur pada hari acara<input v-model="orang.umur" type="number" min="0" max="120" step="1" class="field mt-1" placeholder="Tahun (untuk penyertaan permainan)"></label>
+              <label class="block text-sm font-semibold">Umur pada hari acara<input v-model="orang.umur" type="number" min="0" max="120" step="1" class="field mt-1" :placeholder="keluarga ? 'Tahun (untuk penyertaan permainan)' : 'Tahun'"></label>
               <div class="grid grid-cols-2 gap-3">
-                <label v-if="index > 0" class="block text-sm font-semibold">Hubungan *<select v-model="orang.hubungan" class="field mt-1"><option v-for="hubungan in ['Ahli','Pasangan','Anak','Tetamu']" :key="hubungan">{{ hubungan }}</option></select></label>
-                <PilihSaizBaju v-if="wajibSaiz(acara)" v-model="orang.saiz_baju" />
+                <label v-if="keluarga && index > 0" class="block text-sm font-semibold">Hubungan *<select v-model="orang.hubungan" class="field mt-1"><option v-for="hubungan in ['Ahli','Pasangan','Anak','Tetamu']" :key="hubungan">{{ hubungan }}</option></select></label>
+                <PilihSaizBaju :kids="!individu" v-if="wajibSaiz(acara)" v-model="orang.saiz_baju" />
               </div>
               <button v-if="index > 0" type="button" @click="peserta.splice(index, 1)" class="text-xs text-rose-600 font-bold">Buang peserta ini</button>
             </fieldset>
-            <button type="button" @click="tambahPeserta" :disabled="peserta.length >= hadDaftar" class="secondary w-full">+ Tambah peserta</button>
+            <button v-if="!individu" type="button" @click="tambahPeserta" :disabled="peserta.length >= hadDaftar" class="secondary w-full">+ Tambah peserta</button>
             <p v-if="baki !== null" class="text-xs text-gray-500">Baki tempat: {{ baki }} orang. Tempat disahkan semasa pendaftaran dihantar.</p>
             <fieldset v-if="sukan.length" class="space-y-2"><legend class="text-sm font-bold mb-2">Pilih sukan *</legend><p class="text-xs text-gray-500">{{ Number(acara.benarkan_pelbagai_sukan) ? 'Boleh pilih lebih daripada satu.' : 'Pilih satu sahaja.' }}</p><label v-for="nama in sukan" :key="nama" class="flex gap-2 items-center text-sm"><input :type="Number(acara.benarkan_pelbagai_sukan) ? 'checkbox' : 'radio'" :checked="sukanDipilih.includes(nama)" name="sukan-acara" @change="pilihSukan(nama)">{{ nama }}</label></fieldset>
             <label class="block text-sm font-semibold">Nota kepada urusetia<textarea v-model="catatan" maxlength="2000" rows="2" class="field mt-1"></textarea></label>
@@ -113,19 +132,26 @@
         </div>
       </div>
     </div>
+    <SuntingAktivitiPeserta v-if="show && bolehSunting && !paparanAktiviti" ref="popupPeserta"
+      :acara="acara" :aktiviti="ringkasanPermainan" @disimpan="pesertaDisimpan"/>
   </Teleport>
-  <PanelAktivitiAcara :show="show && paparanAktiviti" :acara="acara" @tutup="tutupPanelAktiviti" />
+  <PanelAktivitiAcara v-if="keluarga" :show="show && paparanAktiviti" :acara="acara" @tutup="tutupPanelAktiviti" />
 </template>
 
 <script setup>
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import api from '../../services/api';
 import PanelAktivitiAcara from './PanelAktivitiAcara.vue';
+import SuntingAktivitiPeserta from './SuntingAktivitiPeserta.vue';
 import PilihSaizBaju from './PilihSaizBaju.vue';
 import UkuranBajuKids from './UkuranBajuKids.vue';
-import { wajibSaiz, saizSah, saizBajuAcara } from '../../utils/acaraSaiz.js';
+import { hariKeluarga, acaraSukan } from '../../utils/acaraKategori.js';
+import { wajibSaiz, saizProfil, saizBajuAcara } from '../../utils/acaraSaiz.js';
 import { wangAcara, statusPendaftaranAcara, simpanFailAcara } from '../../utils/acaraBayaran';
 const props = defineProps({ show: Boolean, acara: Object, profil: Object, semakSelepasBalik: Boolean });
+const keluarga = computed(() => hariKeluarga(props.acara));
+const individu = computed(() => acaraSukan(props.acara));
+let pesertaKey = 0;
 const emit = defineEmits(['tutup','berubah']);
 const namaAhli = computed(() => [props.profil?.nama_penuh, props.profil?.nama_pegawai]
   .find(nama => typeof nama === 'string' && nama.trim())?.trim() || '');
@@ -144,20 +170,40 @@ const resit = ref({ file: null, rujukan: '', tarikh: '' });
 const hariIni = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 const uploadBase = (import.meta.env.VITE_UPLOAD_URL || (import.meta.env.VITE_API_URL || 'http://localhost:5002/api').replace(/\/api\/?$/, '')).replace(/\/$/, '');
 const qrUrl = computed(() => `${uploadBase}/uploads/images/${encodeURIComponent(pendaftaran.value?.qr_bayaran || '')}`);
-const sukan = computed(() => { try { const v = props.acara?.senarai_sukan; const list = Array.isArray(v) ? v : JSON.parse(v || '[]'); return props.acara?.jenis_acara === 'SUKAN' && Array.isArray(list) ? list : []; } catch { return []; } });
+function bacaSukan(value) {
+  if (!individu.value) return [];
+  try {
+    const list = Array.isArray(value) ? value : JSON.parse(value || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
+const sukan = computed(() => bacaSukan(props.acara?.senarai_sukan));
+const sukanBerdaftar = computed(() => bacaSukan(pendaftaran.value?.sukan_dipilih));
 const baki = computed(() => props.acara?.had_peserta == null ? null : Math.max(0, Number(props.acara.had_peserta) - Number(props.acara.jumlah_orang || 0)));
-const hadDaftar = computed(() => Math.min(100, baki.value ?? 100));
+const hadDaftar = computed(() => Math.min(individu.value ? 1 : 100, baki.value ?? 100));
 const harga = computed(() => props.acara?.kaedah_bayaran === 'PERCUMA' ? 0 : Number(props.acara?.harga_seorang || 0));
 const jumlah = computed(() => Math.round(harga.value * 100) * peserta.value.length / 100);
 const bolehDaftar = computed(() => !props.acara?.pendaftaran_ditutup && peserta.value.length > 0 && peserta.value.length <= hadDaftar.value
   && (!Number(props.acara?.wajib_yuran_tahunan) || Number(props.profil?.is_paid))
   && peserta.value.every((p, index) => (index === 0 ? namaAhli.value : p.nama.trim()) && (!wajibSaiz(props.acara) || saizBajuAcara.includes(p.saiz_baju))) && (!sukan.value.length || sukanDipilih.value.length));
 const formatMasa = value => new Date(value.replace(' ', 'T') + 'Z').toLocaleString('ms-MY', { timeZone: 'Asia/Kuala_Lumpur' });
-const tambahPeserta = () => { if (peserta.value.length < hadDaftar.value) peserta.value.push({ key: crypto.randomUUID(), nama: '', hubungan: 'Tetamu', saiz_baju: '', umur: '' }); };
+const tambahPeserta = () => { if (peserta.value.length < hadDaftar.value) peserta.value.push({ key: ++pesertaKey, nama: '', hubungan: 'Tetamu', saiz_baju: '', umur: '' }); };
 const pilihSukan = nama => { sukanDipilih.value = Number(props.acara.benarkan_pelbagai_sukan) ? sukanDipilih.value.includes(nama) ? sukanDipilih.value.filter(s => s !== nama) : [...sukanDipilih.value, nama] : [nama]; };
 const run = async action => { if (busy.value) return; busy.value = true; error.value = ''; message.value = ''; try { await action(); } catch (e) { error.value = e.response?.data?.message || e.message || 'Permintaan gagal. Sila cuba semula.'; } finally { busy.value = false; } };
+const popupPeserta = ref(null);
+const keluargaAktif = computed(() => keluarga.value && pendaftaran.value && !['BATAL','TAMAT_TEMPOH'].includes(pendaftaran.value.status_bayaran));
+const dikunci = computed(() => !!Number(pendaftaran.value?.kunci_penyertaan));
+const bolehSunting = computed(() => keluargaAktif.value && !dikunci.value);
+const sunting = (orang,index) => popupPeserta.value.buka({ ...orang, id:orang.id || `legacy-${index}` },
+  { id:pendaftaran.value.id, status_bayaran:pendaftaran.value.status_bayaran, nama:namaAhli.value });
+const pesertaDisimpan = () => run(async () => {
+  await muat();
+  message.value = 'Maklumat peserta disimpan.';
+  emit('berubah');
+});
 const namaPesertaAktiviti = id => pendaftaran.value?.peserta?.find((p,index) => (p.id || `legacy-${index}`) === id)?.nama || 'Peserta';
 const muatRingkasan = async () => {
+  if (!keluarga.value) return;
   const acaraId = props.acara?.id;
   const pendaftaranId = pendaftaran.value?.id;
   if (!props.show || !pendaftaranId) return;
@@ -170,7 +216,7 @@ const muatRingkasan = async () => {
   } catch { if (Number(props.acara?.id) === Number(acaraId)) ralatRingkasan.value = 'Ringkasan permainan belum dapat dimuatkan. Pendaftaran acara anda telah disimpan.'; }
   finally { loadingRingkasan.value = false; }
 };
-const tutupPanelAktiviti = () => { paparanAktiviti.value = false; void muatRingkasan(); };
+const tutupPanelAktiviti = () => { paparanAktiviti.value = false; if (pendaftaran.value) run(muat); };
 const muat = async () => {
   const id = props.acara.id;
   const response = await api.get(`/acara/pendaftaran/${id}`);
@@ -180,7 +226,7 @@ watch(() => props.show, async value => {
   if (!value) { paparanAktiviti.value = false; ajakanAktiviti.value = false; return; }
   error.value = ''; message.value = ''; ringkasanPermainan.value = []; ralatRingkasan.value = ''; pendaftaran.value = null; catatan.value = ''; sukanDipilih.value = [];
   resit.value = { file: null, rujukan: '', tarikh: hariIni };
-  peserta.value = [{ key: crypto.randomUUID(), nama: namaAhli.value, hubungan: 'Ahli', umur: '', saiz_baju: saizSah(props.profil?.saiz_baju) }];
+  peserta.value = [{ key: ++pesertaKey, nama: namaAhli.value, hubungan: 'Ahli', umur: '', saiz_baju: saizProfil(props.acara, props.profil?.saiz_baju) }];
   if (!props.acara?.pendaftaran_id && !props.semakSelepasBalik) return;
   loading.value = true;
   try {
@@ -195,7 +241,7 @@ const hantar = () => run(async () => {
   // Jangan hantar semula pendaftaran jika muat semula gagal selepas server berjaya menyimpan.
   pendaftaran.value = response.data.data;
   message.value = response.data.message;
-  ajakanAktiviti.value = props.acara?.kategori_acara === 'HARI_KELUARGA';
+  ajakanAktiviti.value = keluarga.value;
   emit('berubah'); await muat();
 });
 const bayarFpx = () => run(async () => {

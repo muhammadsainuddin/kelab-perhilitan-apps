@@ -281,6 +281,7 @@
     />
 
     <ModalSenaraiPeserta :kaedah-bayaran="kaedahBayaranDipilih"
+      :acara="acaraPeserta"
       :show="paparanModalPeserta"
       :namaAcara="namaAcaraDipilih"
       :acaraId="acaraIdPeserta"
@@ -289,11 +290,14 @@
       :senarai="senaraiPeserta"
       @tutup="paparanModalPeserta = false"
       @pesertaDitambah="onPesertaDitambah"
-      @daftar-peserta="tabAktiviti = 'daftar'; acaraAktiviti = senaraiAcara.find(a => Number(a.id) === Number(acaraIdPeserta)) || null"
-      @lihat-aktiviti="acaraAktiviti = senaraiAcara.find(a => Number(a.id) === Number(acaraIdPeserta)) || null"
+      @daftar-peserta="tabAktiviti = 'daftar'; acaraAktiviti = acaraPeserta"
+      @lihat-aktiviti="bukaLaporan(acaraPeserta)"
     />
 
-    <PanelAktivitiAcara :show="!!acaraAktiviti" :acara="acaraAktiviti" :tab-awal="tabAktiviti" admin @sukan="bukaKontinjen(acaraAktiviti)" @tutup="acaraAktiviti = null; tabAktiviti = 'laporan'" @berubah="muatNaikAcara(); onPesertaDitambah()" />
+    <PanelAktivitiAcara v-if="hariKeluarga(acaraAktiviti)" show :acara="acaraAktiviti" :tab-awal="tabAktiviti" admin
+      @tutup="acaraAktiviti = null" @berubah="muatNaikAcara(); onPesertaDitambah()" />
+    <PanelProgramAcara v-else-if="acaraAktiviti" :acara="acaraAktiviti" :tab-awal="tabAktiviti"
+      @laporan="bukaLaporan(acaraAktiviti)" @tutup="acaraAktiviti = null" @berubah="muatNaikAcara(); onPesertaDitambah()" />
 
     <PanelKontinjenSukan
       :show="paparanPanel"
@@ -309,7 +313,8 @@ import { useAdminConfirm } from '../../composables/useAdminConfirm';
 const confirmAdmin = useAdminConfirm();
 import AdminIcon from './AdminIcon.vue';
 import ButiranAcara from './ButiranAcara.vue';
-import { labelKategoriAcara } from '../../utils/acaraKategori';
+import { labelKategoriAcara, hariKeluarga, acaraSukan } from '../../utils/acaraKategori';
+import PanelProgramAcara from '../../components/aktiviti/PanelProgramAcara.vue';
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import ModalBorangAcara from '../../components/aktiviti/ModalBorangAcara.vue';
@@ -346,6 +351,7 @@ const namaAcaraDipilih = ref('');
 const hadPesertaDipilih = ref(null);
 const kaedahBayaranDipilih = ref('PERCUMA');
 const acaraIdPeserta = ref(null);
+const acaraPeserta = computed(() => senaraiAcara.value.find(a => Number(a.id) === Number(acaraIdPeserta.value)));
 const senaraiSukanDipilih = ref([]);
 const formEditAsal = ref(null);
 const idAcaraKontinjen = ref(null);
@@ -492,6 +498,12 @@ const paparkanDetail = (acara) => {
 };
 
 const bukaLaporan = acara => {
+  if (!acara) return;
+  if (acaraSukan(acara)) {
+    acaraAktiviti.value = null;
+    bukaKontinjen(acara);
+    return;
+  }
   tabAktiviti.value = 'laporan';
   acaraAktiviti.value = acara;
 };
