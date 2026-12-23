@@ -104,7 +104,7 @@ export const buatHtmlResit = (tx, profil = {}) => {
   </table>
   <div class="tot"><span style="font-size:12px;text-transform:uppercase;letter-spacing:1px">Jumlah Dibayar</span><span class="big">${rm(tx.amaun)}</span></div>
   <div class="box" style="margin-top:18px">
-    <div class="r"><span class="l">Kaedah Pembayaran</span><span class="v">FPX / ToyyibPay</span></div>
+    <div class="r"><span class="l">Kaedah Pembayaran</span><span class="v">${tx.gerbang === 'CHIP' ? 'CHIP' : 'FPX / ToyyibPay'}</span></div>
     <div class="r"><span class="l">Status Transaksi</span><span class="v" style="color:${warnaStatus}">${labelStatus}</span></div>
   </div>
   ${footerResitHTML()}

@@ -197,6 +197,7 @@ const bakiAktif = computed(() => jumlahMasukAktif.value - jumlahKeluarAktif.valu
 const trendAktif = computed(() => data.value[tabAktif.value === 'biasa' ? 'trend_biasa' : 'trend_acara'] || []);
 
 const labelKategori = {
+  YURAN_CHIP: 'Yuran Kelab (CHIP)', KOS_OPERASI_CHIP: 'Kos Operasi (CHIP)',
   YURAN: 'Kutipan Yuran Ahli — Angkasa', YURAN_FPX: 'Kutipan Yuran Ahli — Sistem Kelab',
   GERAN_JABATAN: 'Geran Jabatan', PELABURAN: 'Pelaburan Kelab',
   KUTIPAN_PENAJAAN: 'Sumbangan / Penajaan', DERMA_KEBAJIKAN: 'Derma Kebajikan Ahli',

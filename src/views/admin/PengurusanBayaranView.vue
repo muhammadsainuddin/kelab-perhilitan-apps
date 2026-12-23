@@ -5,16 +5,26 @@
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
       <div>
         <p class="text-[10px] font-bold uppercase tracking-widest text-[#0F4C3A]/60 mb-0.5">Pengurusan Kewangan</p>
-        <h2 class="text-gray-900 font-bold text-lg leading-tight">Resit Bayaran FPX</h2>
-        <p class="text-gray-400 text-[11px] mt-0.5">Sejarah transaksi pembayaran melalui ToyyibPay — yuran & kedai.</p>
+        <h2 class="text-gray-900 font-bold text-lg leading-tight">Resit Bayaran Dalam Talian</h2>
+        <p class="text-gray-400 text-[11px] mt-0.5">Sejarah transaksi pembayaran melalui ToyyibPay dan CHIP — yuran & kedai.</p>
       </div>
-      <button @click="muatResit" :disabled="loading"
+      <div class="flex items-center gap-2">
+      <button type="button" @click="imbasBil" :disabled="loading || mengimbas || !kodSemakan.length"
+        class="rounded-lg bg-emerald-800 px-3 py-2 text-[11px] font-bold text-white hover:bg-emerald-900 disabled:opacity-60">
+        {{ mengimbas ? `Mengimbas ${bilDisemak}/${bilSasaran}…` : 'Imbas ToyyibPay' }}
+      </button>
+      <button @click="muatResit" :disabled="loading || mengimbas"
         class="flex items-center gap-1.5 text-[11px] bg-white border border-gray-200 text-gray-600 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 self-start sm:self-auto">
         <svg class="w-3.5 h-3.5" :class="loading && 'animate-spin'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
         </svg>
         Muat Semula
       </button>
+      </div>
+    </div>
+    <div v-if="mesejImbas || mengimbas" role="status" class="mb-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+      {{ mengimbas ? 'Menyemak semua bil tanpa bayaran berjaya di ToyyibPay…' : mesejImbas }}
+      <progress v-if="mengimbas" class="mt-2 block w-full accent-emerald-700" :max="bilSasaran" :value="bilDisemak"></progress>
     </div>
 
     <!-- ══ STATS CARDS ══ -->
@@ -33,6 +43,7 @@
         <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Gagal</p>
         <p class="text-xl font-bold text-red-500 mt-1 tabular-nums">{{ statGagal.bil }}</p>
         <p class="text-[11px] text-red-500 font-semibold">RM {{ statGagal.amaun.toFixed(2) }}</p>
+        <p v-if="bilTidakAktif.length" class="mt-1 text-[10px] text-gray-500">{{ bilTidakAktif.length }} gagal kerana bil tidak aktif</p>
       </div>
       <div class="bg-[#0F4C3A] rounded-xl px-4 py-3 shadow-sm">
         <p class="text-[10px] text-white/60 font-bold uppercase tracking-wider">Jumlah Keseluruhan</p>
@@ -87,6 +98,7 @@
             <option value="BERJAYA">Berjaya</option>
             <option value="PENDING">Pending</option>
             <option value="GAGAL">Gagal</option>
+            <option value="TIDAK_AKTIF">Gagal (bil tidak aktif)</option>
             <option value="DIBATALKAN">Dibatalkan</option>
           </select>
         </div>
@@ -149,7 +161,8 @@
               </td>
               <!-- BillCode -->
               <td class="td-cell hidden md:table-cell">
-                <a :href="`${toyyibpayBase}/${r.billCode}`" target="_blank" rel="noopener"
+                <span v-if="r.gerbang === 'CHIP'" class="block max-w-44 break-all font-mono text-[11px] text-emerald-800">CHIP · {{ r.billCode }}</span>
+                <a v-else :href="`${toyyibpayBase}/${r.billCode}`" target="_blank" rel="noopener"
                   class="font-mono text-[11px] text-[#0F4C3A] hover:text-[#155d47] hover:underline flex items-center gap-1">
                   {{ r.billCode }}
                   <svg class="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -167,7 +180,8 @@
               </td>
               <!-- Status -->
               <td class="td-cell text-center">
-                <span :class="['badge', badgeResit(r.status)]">{{ r.status }}</span>
+                <span :class="['badge', badgeResit(r.status)]">{{ labelStatus(r.status) }}</span>
+                <span v-if="r.status_bil && r.status !== r.status_bil && r.status !== 'BERJAYA'" class="mt-1 block text-[10px] text-slate-600">Bil {{ labelStatus(r.status_bil).toLowerCase() }}</span>
               </td>
               <!-- Aksi -->
               <td class="td-cell text-center">
@@ -212,7 +226,7 @@
                 <svg class="w-4 h-4 text-[#0F4C3A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
-                <span class="dialog-title font-bold text-gray-800 text-[13px]">Resit Rasmi Pembayaran</span>
+                <span class="dialog-title font-bold text-gray-800 text-[13px]">{{ tajukBil }}</span>
               </div>
               <div class="flex gap-2">
                 <button @click="cetakResit"
@@ -238,13 +252,14 @@
                 <p class="text-white/60 text-[10px] mt-1">No. Pendaftaran: {{ KELAB.noPertubuhan }}</p>
                 <p class="text-white/50 text-[10px] mt-0.5 leading-snug">{{ KELAB.alamat }}</p>
                 <div class="mt-3 inline-block bg-white/15 border border-white/30 rounded-full px-4 py-0.5">
-                  <span class="text-[11px] font-bold tracking-wider uppercase">Resit Rasmi Pembayaran</span>
+                  <span class="text-[11px] font-bold tracking-wider uppercase">{{ tajukBil }}</span>
                 </div>
               </div>
 
               <!-- Status Bar -->
               <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 bg-gray-50">
-                <span :class="['badge text-xs px-3 py-1', badgeResit(pilihan?.status)]">{{ pilihan?.status }}</span>
+                <span :class="['badge text-xs px-3 py-1', badgeResit(pilihan?.status)]">{{ labelStatus(pilihan?.status) }}</span>
+                <span v-if="pilihan?.status_bil && pilihan.status_bil !== pilihan.status" class="text-[11px] font-semibold">Bil {{ labelStatus(pilihan.status_bil).toLowerCase() }}</span>
                 <div class="text-right">
                   <p class="text-[10px] text-gray-400">Tarikh Transaksi</p>
                   <p class="font-mono font-semibold text-gray-700 text-[11px]">{{ pilihan?.tarikh }}</p>
@@ -288,7 +303,8 @@
                   <div class="bg-gray-50 border border-gray-200 rounded-xl overflow-hidden">
                     <div class="info-row">
                       <span class="info-label">BillCode / Rujukan</span>
-                      <a :href="`${toyyibpayBase}/${pilihan?.billCode}`" target="_blank" rel="noopener"
+                      <span v-if="pilihan?.gerbang === 'CHIP'" class="info-val max-w-[200px] break-all font-mono">{{ pilihan.billCode }}</span>
+                      <a v-else :href="`${toyyibpayBase}/${pilihan?.billCode}`" target="_blank" rel="noopener"
                         class="info-val font-mono text-[#0F4C3A] hover:underline flex items-center gap-1 justify-end">
                         {{ pilihan?.billCode }}
                         <svg class="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -302,11 +318,11 @@
                     </div>
                     <div class="info-row">
                       <span class="info-label">Kaedah Bayaran</span>
-                      <span class="info-val font-semibold">FPX / ToyyibPay</span>
+                      <span class="info-val font-semibold">{{ kaedah(pilihan) }}</span>
                     </div>
                     <div class="info-row border-none">
                       <span class="info-label">Status</span>
-                      <span :class="['info-val font-bold', statusColor(pilihan?.status)]">{{ pilihan?.status }}</span>
+                      <span :class="['info-val font-bold', statusColor(pilihan?.status)]">{{ labelStatus(pilihan?.status) }}</span>
                     </div>
                   </div>
                 </div>
@@ -343,7 +359,7 @@
                       </div>
                       <div class="text-right flex-shrink-0">
                         <p class="font-bold text-gray-800 tabular-nums text-[11px]">RM {{ parseFloat(s.amaun).toFixed(2) }}</p>
-                        <span :class="['badge text-[9px]', badgeResit(s.status)]">{{ s.status }}</span>
+                        <span :class="['badge text-[9px]', badgeResit(s.status)]">{{ labelStatus(s.status) }}</span>
                       </div>
                     </div>
                   </div>
@@ -379,10 +395,49 @@ import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import { KELAB } from '../../config/kelab';
 
+const kaedah = tx => tx?.gerbang === 'CHIP' ? 'CHIP' : 'FPX / ToyyibPay';
 const toyyibpayBase = import.meta.env.VITE_TOYYIBPAY_URL || 'https://toyyibpay.com';
 
 const semuaResit      = ref([]);
 const loading         = ref(true);
+const mengimbas = ref(false);
+const bilDisemak = ref(0);
+const bilSasaran = ref(0);
+const mesejImbas = ref('');
+const labelStatus = status => status?.replaceAll('_', ' ') || '—';
+const bilTidakAktif = computed(() => semuaResit.value.filter(r => r.status === 'GAGAL' && r.status_bil === 'TIDAK_AKTIF'));
+const kodSemakan = computed(() => [...new Set(semuaResit.value
+  .filter(r => r.gerbang !== 'CHIP' && ['PENDING', 'GAGAL'].includes(r.status) && r.billCode).map(r => r.billCode))]);
+
+async function imbasBil() {
+  if (mengimbas.value || !kodSemakan.value.length) return;
+  const kod = [...kodSemakan.value];
+  mengimbas.value = true;
+  bilSasaran.value = kod.length;
+  bilDisemak.value = 0;
+  const ringkasan = { AKTIF: 0, TIDAK_AKTIF: 0, DIPROSES: 0, BERJAYA: 0, TIDAK_PASTI: 0 };
+  const semakBayaran = [];
+  try {
+    for (let i = 0; i < kod.length; i += 2) {
+      const billcodes = kod.slice(i, i + 2);
+      const { data } = await api.post('/admin/imbas-bil-fpx', { billcodes }, { timeout: 20000 });
+      for (const k of billcodes) {
+        const status = data.data.find(b => b.billCode === k)?.status_bil ?? 'TIDAK_PASTI';
+        ringkasan[status]++;
+        if (status === 'BERJAYA') semakBayaran.push(k);
+      }
+      bilDisemak.value += billcodes.length;
+      if (bilDisemak.value < kod.length) await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    mesejImbas.value = `${kod.length} bil disemak. ${ringkasan.TIDAK_AKTIF} gagal kerana bil tidak aktif, ${ringkasan.AKTIF} aktif, ${ringkasan.DIPROSES} sedang diproses, ${ringkasan.TIDAK_PASTI} belum dapat disahkan.`;
+    if (semakBayaran.length) mesejImbas.value += ' ToyyibPay mengesan bayaran berjaya. Semak rekod ' + semakBayaran.join(', ') + '.';
+  } catch {
+    mesejImbas.value = `Imbasan terhenti selepas ${bilDisemak.value} daripada ${kod.length} bil. Sila cuba lagi.`;
+  } finally {
+    await muatResit();
+    mengimbas.value = false;
+  }
+}
 const carian          = ref('');
 const filterStatus    = ref('');
 const filterTahun     = ref('');
@@ -392,6 +447,7 @@ const hal             = ref(1);
 const hadPerHal       = 20;
 const showDetail      = ref(false);
 const pilihan         = ref(null);
+const tajukBil = computed(() => pilihan.value?.status === 'BERJAYA' ? 'Resit Rasmi Pembayaran' : 'Butiran Bil');
 const sejarahAhli     = ref([]);
 const loadingSejarah  = ref(false);
 const sejarahDimuatkan = ref(false);
@@ -436,9 +492,9 @@ const resitTertapis = computed(() => {
   hal.value = 1;
   const c = carian.value.toLowerCase().trim();
   return semuaResit.value.filter(r => {
-    if (c && ![(r.nama_penuh||''), (r.no_kp||''), (r.no_ahli||''), (r.billCode||''), (r.keterangan||'')]
+    if (c && ![(r.nama_penuh||''), (r.no_kp||''), (r.no_ahli||''), (r.billCode||''), (r.keterangan||''), kaedah(r)]
       .join(' ').toLowerCase().includes(c)) return false;
-    if (filterStatus.value && r.status !== filterStatus.value) return false;
+    if (filterStatus.value && r.status !== filterStatus.value && r.status_bil !== filterStatus.value) return false;
     const t = r.tarikh || '';
     if (filterTahun.value && t.substring(6, 10) !== filterTahun.value) return false;
     if (filterBulan.value && t.substring(3, 5) !== filterBulan.value) return false;
@@ -531,7 +587,7 @@ const cetakResit = () => {
   const logoSrc = logoEl?.src || '';
 
   const w = window.open('', '_blank', 'width=740,height=740');
-  w.document.write(`<html><head><title>Resit — ${esc(p.billCode || '')}</title>
+  w.document.write(`<html><head><title>${esc(tajukBil.value)} — ${esc(p.billCode || '')}</title>
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
     body{font-family:Arial,sans-serif;color:#222;max-width:620px;margin:auto;padding:0}
@@ -559,10 +615,10 @@ const cetakResit = () => {
     <h1>${esc(KELAB.nama)}</h1>
     <p>No. Pendaftaran: ${esc(KELAB.noPertubuhan)}</p>
     <p style="font-size:10px;color:rgba(255,255,255,0.5);line-height:1.4;margin-top:2px">${esc(KELAB.alamat)}</p>
-    <div class="tajuk">Resit Rasmi Pembayaran</div>
+    <div class="tajuk">${esc(tajukBil.value)}</div>
   </div>
   <div class="status-bar">
-    <span class="badge">${statusLabel}</span>
+    <span class="badge">${esc(labelStatus(statusLabel))}</span>
     <div style="text-align:right">
       <div style="font-size:9px;color:#888">Tarikh Transaksi</div>
       <div style="font-size:11px;font-weight:bold;font-family:monospace">${esc(p.tarikh || '—')}</div>
@@ -581,14 +637,15 @@ const cetakResit = () => {
     <div class="box">
       <div class="row"><span class="l">BillCode / Rujukan</span><span class="v" style="font-family:monospace;color:#0F4C3A">${esc(p.billCode||'—')}</span></div>
       <div class="row"><span class="l">Keterangan</span><span class="v">${esc(p.keterangan||'—')}</span></div>
-      <div class="row"><span class="l">Kaedah Bayaran</span><span class="v">FPX / ToyyibPay</span></div>
-      <div class="row"><span class="l">Status</span><span class="v" style="color:${statusClr}">${esc(p.status||'—')}</span></div>
+      <div class="row"><span class="l">Kaedah Bayaran</span><span class="v">${kaedah(p)}</span></div>
+      <div class="row"><span class="l">Status</span><span class="v" style="color:${statusClr}">${esc(labelStatus(p.status))}</span></div>
+      ${p.status_bil ? '<div class="row"><span class="l">Status bil</span><span class="v">' + esc(labelStatus(p.status_bil)) + '</span></div>' : ''}
     </div>
     <div class="total">
-      <span class="lbl">Jumlah Dibayar</span>
+      <span class="lbl">${p.status === 'BERJAYA' ? 'Jumlah Dibayar' : 'Amaun Bil'}</span>
       <span class="amt">${rm(p.amaun)}</span>
     </div>
-    <p style="font-size:9px;color:#aaa;text-align:center">Dicetak: ${tarikhCetak} &bull; Disahkan melalui FPX / ToyyibPay</p>
+    <p style="font-size:9px;color:#aaa;text-align:center">Dicetak: ${tarikhCetak} &bull; ${p.status === 'BERJAYA' ? 'Disahkan melalui ' + kaedah(p) : 'Belum disahkan sebagai bayaran berjaya'}</p>
   </div>
   <div class="footer">
     <p>${esc(KELAB.namaPendek)} &bull; No. Pendaftaran ${esc(KELAB.noPertubuhan)}</p>

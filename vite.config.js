@@ -102,6 +102,11 @@ export default defineConfig(({ command }) => ({
             handler: 'NetworkOnly',
           },
           {
+            // Jangan guna semula resit atau status yuran daripada sesi terdahulu.
+            urlPattern: /\/api\/(?:settings|admin\/yuran-manual|bayaran\/(?:sejarah-yuran|semak-status)|user\/profil)(?:[/?]|$)/,
+            handler: 'NetworkOnly',
+          },
+          {
             // API responses — guna NetworkFirst supaya data sentiasa terkini
             urlPattern: /\/api\//,
             handler: 'NetworkFirst',

@@ -22,6 +22,8 @@
       </div>
     </section>
 
+    <SemakanYuranManual @lulus="tukarPenapis" />
+
     <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
       <section class="self-start overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm xl:sticky xl:top-4">
         <div class="border-b border-emerald-100 bg-emerald-50/70 px-5 py-4">
@@ -79,7 +81,8 @@
               </option>
             </select>
             <input v-else v-model.trim="form.penerima_bayaran" type="text" maxlength="255" placeholder="Contoh: Jabatan PERHILITAN / Syarikat ABC" class="field-input" />
-            <p v-if="adalahYuran" class="mt-2 rounded-lg bg-emerald-50 p-3 text-[11px] text-emerald-800">{{ sumberAhli ? 'Bayaran transfer terus dipaut kepada ahli yang dipilih. Status yuran dikemas kini automatik selepas disimpan. Tahun yuran mengikut tahun tarikh transaksi.' : 'Nama bebas digunakan untuk kutipan kolektif. Pilih Ahli kelab untuk merekod bayaran yuran individu dan mengemas kini statusnya secara automatik.' }}</p>
+            <TempohYuran v-if="adalahYuran && sumberAhli" v-model="form.tempoh" />
+            <p v-else-if="adalahYuran" class="mt-2 text-[11px] text-emerald-800">Kutipan kolektif tidak mengubah status ahli. Pilih Ahli kelab untuk bayaran individu.</p>
             <p v-else class="mt-1 text-[9px] text-gray-400">Boleh dikosongkan untuk kutipan kolektif.</p>
           </div>
 
@@ -171,7 +174,7 @@
               <template v-else>
                 <tr v-for="item in rekod" :key="item.id" class="transition hover:bg-emerald-50/30">
                   <td class="whitespace-nowrap px-5 py-3 font-mono text-[10px] text-gray-600">{{ item.tarikh }}</td>
-                  <td class="px-4 py-3"><span class="rounded-md bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700">{{ labelKategori(item.kategori) }}</span><p v-if="item.nama_acara_khas" class="mt-1 text-[9px] text-violet-600">{{ item.nama_acara_khas }}</p></td>
+                  <td class="px-4 py-3"><span class="rounded-md bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700">{{ labelKategori(item.kategori) }}</span><p v-if="item.tahun_yuran" class="mt-1 text-[10px] font-semibold text-emerald-800">{{ labelTempoh(item) }}</p><p v-if="item.nama_acara_khas" class="mt-1 text-[9px] text-violet-600">{{ item.nama_acara_khas }}</p></td>
                   <td class="max-w-56 px-4 py-3"><p class="truncate text-[11px] font-semibold text-gray-700">{{ item.nama_ahli || item.penerima_bayaran || 'Kutipan kolektif' }}</p><p v-if="item.nota" class="mt-0.5 truncate text-[9px] text-gray-400">{{ item.nota }}</p></td>
                   <td class="px-4 py-3 font-mono text-[10px] text-gray-500">{{ item.rujukan || '—' }}</td>
                   <td class="px-4 py-3 text-[10px] text-gray-600">{{ item.nama_direkod_oleh || 'Sistem / Auto' }}</td>
@@ -196,6 +199,9 @@
 </template>
 
 <script setup>
+import SemakanYuranManual from '../../components/kewangan/SemakanYuranManual.vue';
+import TempohYuran from '../../components/kewangan/TempohYuran.vue';
+import { labelTempoh, tempohAsal, sertakanTempoh } from '../../utils/tempohYuran';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import api from '../../services/api';
 import { useAuthStore } from '../../stores/auth';
@@ -212,7 +218,7 @@ const tarikhTempatan = () => {
 };
 
 const hariIni = tarikhTempatan();
-const borangKosong = () => ({ amaun: '', tarikh: hariIni, kategori: '', no_kp_pihak: '', penerima_bayaran: '', acara_khas_id: '', rujukan: '', nota: '' });
+const borangKosong = () => ({ tempoh: tempohAsal(), amaun: '', tarikh: hariIni, kategori: '', no_kp_pihak: '', penerima_bayaran: '', acara_khas_id: '', rujukan: '', nota: '' });
 
 const form = ref(borangKosong());
 const sumberAhli = ref(false);
@@ -323,6 +329,7 @@ const simpanPendapatan = async () => {
   try {
     const dataBorang = new FormData();
     dataBorang.append('jenis', 'MASUK');
+    if (sumberAhli.value) sertakanTempoh(dataBorang, form.value);
     dataBorang.append('kategori', form.value.kategori);
     dataBorang.append('amaun', String(amaun));
     dataBorang.append('tarikh', form.value.tarikh);

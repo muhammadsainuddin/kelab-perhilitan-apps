@@ -3,6 +3,8 @@
   display:flex;align-items:center
 }
 .member-heading,.member-footer {justify-content:space-between;gap:12px}
+.member-heading .page-actions {flex-wrap:wrap}
+.member-heading .print-members:disabled {opacity:.5;cursor:not-allowed}
 .member-tools {position:relative}
 .member-tools summary {display:flex;align-items:center;justify-content:center;gap:3px;width:36px;height:36px;list-style:none;border:1px solid var(--line);border-radius:5px;background:#fff}
 .member-tools summary::-webkit-details-marker {display:none}
@@ -53,7 +55,13 @@
 .member-avatar.tone-4 {background:#f4e9f0;color:#854b72}
 .member-identity strong {display:block;font-weight:600;font-size:14px;line-height:1.38}
 .member-table :is(.registration,.paid) {color:#137551}
-.member-table .unpaid {color:#885625}
+.member-table .unpaid-row td {background:#fff6f6;border-bottom-color:#f8dada}
+.member-table .unpaid-row:hover td {background:#ffeded}
+.member-table .unpaid-row td:first-child {box-shadow:inset 3px 0 #dc2626}
+.member-table .unpaid-row .member-identity strong,.member-table .unpaid {color:#b91c1c;font-weight:600}
+.member-page .member-stats .unpaid-stat :is(svg,strong,span) {color:#b91c1c}
+.member-page .member-stats button.unpaid-stat[aria-pressed=true] {background:#fff1f2;border-color:#dc2626}
+@media(min-width:640px){.member-table .mobile-payment {display:none}}
 .member-status {display:inline-block;position:relative;font-size:12px;line-height:18px;padding:4px 7px 4px 16px;background:#e6f4ea;color:#155c3c;border-radius:5px}
 .member-status::before {position:absolute;content:'';width:5px;height:5px;top:11px;left:7px;background:currentColor;border-radius:50%}
 .member-status::first-letter {text-transform:uppercase}
@@ -100,6 +108,7 @@
 }
 @media(max-width:600px){
   .member-page {gap:12px}
+  .admin-content .member-heading .page-actions>button {padding-inline:9px;gap:5px;font-size:12px}
   .member-tabs {display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px}
   .admin-content .member-tabs button {justify-content:center;padding:9px 2px;gap:4px;font-size:12px;min-height:38px;line-height:1.3}
   .admin-content .member-tabs button[aria-pressed=true] {box-shadow:none;background:#e6f4ec;border-radius:5px}

@@ -11,17 +11,20 @@
           <div @click="toolsMenu.open = false">
             <button @click="showDirektoriAJK = true">Direktori AJK</button>
             <button v-if="tabAktif === 'semua'" @click="eksportCSV">Eksport CSV</button>
-            <button v-if="tabAktif === 'semua' && filterPenempatan" @click="cetakAhliPenempatan">Cetak senarai</button>
             <button v-if="tabAktif === 'jawatankuasa'" @click="cetakJawatankuasa">Cetak senarai</button>
             <button v-if="tabAktif === 'semua' && isSuperAdmin" @click="janaSemulaAhli" :disabled="janaLoading">Jana semula no. ahli</button>
           </div>
         </details>
+        <button v-if="tabAktif === 'semua'" type="button" class="print-members" @click="cetakSenaraiAhli"
+          :disabled="loading || !ahliTertapis.length" :title="`Cetak ${nombor(ahliTertapis.length)} rekod daripada semua halaman`">
+          <AdminIcon name="print"/>Cetak senarai
+        </button>
         <button @click="bukaModalDaftar" class="primary-action"><AdminIcon name="add"/>Daftar ahli baharu</button>
       </div>
     </div>
 
     <div v-if="tabAktif === 'semua'" class="member-stats">
-      <button v-for="stat in kategoriAhli" :key="stat.id" :aria-pressed="kategori === stat.id"
+      <button v-for="stat in kategoriAhli" :key="stat.id" :class="{ 'unpaid-stat': stat.id === 'belum' }" :aria-pressed="kategori === stat.id"
         @click="pilihKategori(stat.id)">
         <AdminIcon :name="stat.icon"/><strong>{{ loading ? '…' : nombor(stat.count) }}</strong>
         <span>{{ stat.label }}</span>
@@ -62,7 +65,7 @@
             <option value="">Kaedah potongan</option><option value="Potongan Biro angkasa">Biro Angkasa</option><option value="Bayar secara manual">Manual / FPX</option>
           </select>
         </div>
-        <p v-if="kategori === 'manual'" class="px-4 py-2 text-emerald-800">Termasuk bayaran Manual / FPX dan pindahan terus yang direkodkan dalam Pendapatan untuk tahun semasa.</p>
+        <p v-if="kategori === 'manual'" class="px-4 py-2 text-emerald-800">Termasuk bayaran Manual / FPX dan pindahan terus yang meliputi bulan semasa.</p>
         <div class="member-scroll" ref="senaraiEl">
           <table class="member-table">
             <thead>
@@ -77,7 +80,7 @@
             <tbody>
               <tr v-if="loading"><td colspan="6" class="!text-center">Memuatkan rekod…</td></tr>
               <tr v-else-if="!ahliTertapis.length"><td colspan="6" class="!text-center">Tiada rekod dijumpai.</td></tr>
-              <tr v-for="(ahli,index) in ahliTerpapar" :key="ahli.no_kp">
+              <tr v-for="(ahli,index) in ahliTerpapar" :key="ahli.id" :class="{ 'unpaid-row': !Number(ahli.is_paid) }">
                 <td>
                   <div class="member-identity">
                     <span class="member-avatar" :class="'tone-' + index % 5">
@@ -89,6 +92,7 @@
                       <small v-if="ahli.email">{{ ahli.email }}</small>
                       <small class="mobile-id">{{ ahli.no_kp }}</small>
                       <small class="registration">{{ ahli.has_daftar ? 'Berdaftar' : 'Belum daftar aplikasi' }}</small>
+                      <small v-if="!Number(ahli.is_paid)" class="unpaid mobile-payment">Belum bayar</small>
                     </div>
                   </div>
                 </td>
@@ -466,7 +470,7 @@
     </Teleport>
 
     <!-- MODAL PROFIL 360 -->
-    <ProfilAhli360 :show="showDetails" :ahliBase="ahliDipilih" @close="showDetails = false" @edit="bukaEditDariProfil" />
+    <ProfilAhli360 :show="showDetails" :ahliBase="ahliDipilih" @close="showDetails = false" @edit="bukaEditDariProfil" @nombor-dijana="kemasKiniNombor" />
 
     <!-- MODAL DAFTAR STAF -->
     <Teleport to="body">
@@ -681,6 +685,7 @@ import api from '../../services/api';
 import ProfilAhli360 from '../../components/admin/ProfilAhli360.vue';
 import AdminIcon from './AdminIcon.vue';
 import './member-list.css';
+import { laporanAhli } from '../../utils/laporanAhli';
 import { KELAB } from '../../config/kelab';
 import { useAuthStore } from '../../stores/auth';
 import { useToast } from '../../composables/useToast';
@@ -1178,6 +1183,12 @@ const bukaDetails = (ahliAsas) => {
   showDetails.value = true;
 };
 
+function kemasKiniNombor({ no_kp, no_ahli }) {
+  const ahli = semuaAhli.value.find(a => a.no_kp === no_kp);
+  if (ahli) ahli.no_ahli = no_ahli;
+  if (ahliDipilih.value?.no_kp === no_kp) ahliDipilih.value.no_ahli = no_ahli;
+}
+
 // ── Eksport CSV ──
 const eksportCSV = () => {
   const headers = 'No KP,Nama,Gred,Jawatan Kelab,Penempatan,Jenis Potongan,No Ahli,Status\n';
@@ -1190,140 +1201,25 @@ const eksportCSV = () => {
   URL.revokeObjectURL(url);
 };
 
-// ── Cetak Ahli Mengikut Penempatan ──
-const cetakAhliPenempatan = () => {
-  const tarikh = new Date().toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' });
-
-  const penempatanId = Number(filterPenempatan.value);
-  const namaPenempatan = senaraiPenempatanLengkap.value.find(p => p.id === penempatanId)?.nama_penempatan || 'Penempatan';
-
-  // Pecah gred_sspa kepada { skim, gred } — nilai uppercase
-  const pecahGred = (val) => {
-    const g = (val || '').trim().toUpperCase();
-    if (!g) return { skim: '', gred: -1 };
-    // JUSA A / JUSA B / JUSA C
-    const jusa = g.match(/^JUSA\s+([ABC])$/);
-    if (jusa) return { skim: 'JUSA', gred: { A: 3, B: 2, C: 1 }[jusa[1]] ?? 0 };
-    // Skim + nombor: N19, VU7, G14, F41 dsb
-    const biasa = g.match(/^([A-Z]+)(\d+)$/);
-    if (biasa) return { skim: biasa[1], gred: parseInt(biasa[2]) };
-    return { skim: g, gred: 0 };
-  };
-
-  // Urutan: JUSA dahulu → skim A-Z → gred tertinggi dalam skim → tiada gred paling bawah
-  const sortGred = (a, b) => {
-    const ga = (a.gred_sspa || '').trim().toUpperCase();
-    const gb = (b.gred_sspa || '').trim().toUpperCase();
-    if (!ga && !gb) return 0;
-    if (!ga) return 1;
-    if (!gb) return -1;
-    const pA = pecahGred(ga);
-    const pB = pecahGred(gb);
-    // JUSA sentiasa paling atas
-    if (pA.skim === 'JUSA' && pB.skim !== 'JUSA') return -1;
-    if (pB.skim === 'JUSA' && pA.skim !== 'JUSA') return 1;
-    // Sama skim → gred tertinggi dahulu
-    if (pA.skim === pB.skim) return pB.gred - pA.gred;
-    // Skim berlainan → ikut abjad skim
-    return pA.skim.localeCompare(pB.skim);
-  };
-
-  const senarai = [...ahliTertapis.value].sort(sortGred);
-  const jumlahBerbayar = senarai.filter(a => a.is_paid).length;
-  const jumlahBelumBayar = senarai.filter(a => !a.is_paid).length;
-
-  let rowsHtml = '';
-  let skimSemasa = null;
-  senarai.forEach((ahli, i) => {
-    const { skim } = pecahGred(ahli.gred_sspa);
-    if (skim !== skimSemasa) {
-      skimSemasa = skim;
-      const bil = senarai.filter(x => pecahGred(x.gred_sspa).skim === skimSemasa).length;
-      const label = skimSemasa || 'TIDAK DITETAPKAN';
-      rowsHtml += `<tr><td colspan="6" style="background:#1e293b;color:#fff;font-weight:bold;font-size:9px;text-transform:uppercase;letter-spacing:1px;padding:5px 10px;">SKIM ${label} &nbsp;(${bil} orang)</td></tr>`;
-    }
-    const bayarStyle = ahli.is_paid ? 'color:#065f46;font-weight:bold;' : 'color:#991b1b;font-weight:bold;';
-    rowsHtml += `<tr>
-      <td style="text-align:center;color:#94a3b8;font-size:10px;">${i + 1}</td>
-      <td style="font-weight:600;text-transform:uppercase;">${ahli.nama_pegawai || '—'}</td>
-      <td style="font-family:monospace;font-size:10px;color:#475569;">${ahli.no_ahli || '—'}</td>
-      <td style="text-align:center;font-weight:bold;">${(ahli.gred_sspa || '').toUpperCase() || '—'}</td>
-      <td>${ahli.penempatan || '—'}</td>
-      <td style="${bayarStyle}">${ahli.is_paid ? '✓ BERBAYAR' : '✗ BELUM BAYAR'}</td>
-    </tr>`;
-  });
-
-  const filterInfo = [
-    filterStatus.value ? `Status: ${filterStatus.value}` : '',
-    filterGred.value ? `Gred: ${filterGred.value}` : '',
-    filterPotongan.value ? `Kaedah: ${filterPotongan.value}` : '',
+// Cetak semua halaman yang sepadan dengan penapis semasa.
+const cetakSenaraiAhli = () => {
+  if (loading.value || !ahliTertapis.value.length) return;
+  const nama = filterPenempatan.value
+    ? petaPenempatan.value[Number(filterPenempatan.value)]?.nama_penempatan || 'Penempatan dipilih'
+    : '';
+  const penapis = [
+    carian.value.trim() ? 'Carian aktif' : '',
+    filterStatus.value,
+    filterGred.value,
+    filterPotongan.value,
     kategori.value !== 'semua' ? kategoriAhli.value.find(k => k.id === kategori.value)?.label : '',
   ].filter(Boolean).join(' · ');
-
-  const html = `<!DOCTYPE html>
-<html lang="ms">
-<head>
-  <meta charset="UTF-8">
-  <title>Senarai Ahli — ${namaPenempatan}</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: Arial, sans-serif; font-size: 11px; color: #1e293b; padding: 24px; }
-    .kop { text-align: center; border-bottom: 3px solid #0F4C3A; padding-bottom: 14px; margin-bottom: 18px; }
-    .kop-sub { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; color: #64748b; margin-bottom: 5px; }
-    .kop h1 { font-size: 15px; font-weight: bold; color: #0F4C3A; letter-spacing: 0.5px; }
-    .kop h2 { font-size: 12px; font-weight: bold; color: #1e293b; margin-top: 4px; }
-    .kop h3 { font-size: 11px; color: #0F4C3A; margin-top: 3px; }
-    .kop-meta { font-size: 10px; color: #64748b; margin-top: 7px; }
-    .kop-filter { font-size: 9px; color: #94a3b8; margin-top: 4px; font-style: italic; }
-    .stat-bar { display: flex; justify-content: center; gap: 24px; margin: 12px 0 16px; }
-    .stat { text-align: center; }
-    .stat-num { font-size: 18px; font-weight: bold; }
-    .stat-lbl { font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
-    .stat-berbayar .stat-num { color: #065f46; }
-    .stat-belum .stat-num { color: #991b1b; }
-    .stat-jumlah .stat-num { color: #1e293b; }
-    table { width: 100%; border-collapse: collapse; }
-    thead th { background: #0F4C3A; color: #fff; padding: 7px 10px; text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; }
-    tbody td { padding: 5px 10px; border-bottom: 1px solid #f1f5f9; font-size: 10.5px; }
-    tbody tr:not([class]):nth-child(even) { background: #f8fafc; }
-    .footer { margin-top: 20px; font-size: 9px; color: #94a3b8; text-align: right; }
-    @media print { @page { size: A4 portrait; margin: 1.5cm; } body { padding: 0; } }
-  </style>
-</head>
-<body>
-  <div class="kop">
-    <p class="kop-sub">${KELAB.namaPendek}</p>
-    <h1>KELAB PERHILITAN</h1>
-    <h2>SENARAI AHLI MENGIKUT PENEMPATAN</h2>
-    <h3>${namaPenempatan.toUpperCase()}</h3>
-    <p class="kop-meta">Dijana pada: ${tarikh}</p>
-    ${filterInfo ? `<p class="kop-filter">Penapis: ${filterInfo}</p>` : ''}
-  </div>
-  <div class="stat-bar">
-    <div class="stat stat-jumlah"><div class="stat-num">${senarai.length}</div><div class="stat-lbl">Jumlah Ahli</div></div>
-    <div class="stat stat-berbayar"><div class="stat-num">${jumlahBerbayar}</div><div class="stat-lbl">Berbayar</div></div>
-    <div class="stat stat-belum"><div class="stat-num">${jumlahBelumBayar}</div><div class="stat-lbl">Belum Bayar</div></div>
-  </div>
-  <table>
-    <thead>
-      <tr>
-        <th style="width:5%;">Bil.</th>
-        <th style="width:28%;">Nama</th>
-        <th style="width:14%;">No. Ahli</th>
-        <th style="width:8%;text-align:center;">Gred</th>
-        <th style="width:27%;">Penempatan</th>
-        <th style="width:18%;">Status Yuran</th>
-      </tr>
-    </thead>
-    <tbody>${rowsHtml}</tbody>
-  </table>
-  <div class="footer">Dokumen ini dijana secara automatik oleh sistem Kelab PERHILITAN</div>
-  <script>window.onload = () => window.print();<\/script>
-</body>
-</html>`;
-
   const win = window.open('', '_blank', 'width=900,height=700');
-  if (win) { win.document.write(html); win.document.close(); }
+  if (!win) return toast.amaran('Benarkan tetingkap timbul untuk mencetak senarai ahli.');
+  win.document.open();
+  win.document.write(laporanAhli(ahliTertapis.value, nama, penapis));
+  win.onload = () => win.print();
+  win.document.close();
 };
 
 // ── Cetak Jawatankuasa ──

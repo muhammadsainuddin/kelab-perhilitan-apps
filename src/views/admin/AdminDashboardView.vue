@@ -700,7 +700,7 @@ const kategoriKewangan = computed(() => {
   const yuranFpx  = getVal('YURAN_FPX');
   const yuranLama = getVal('YURAN');
   return [
-    { label: 'Yuran (FPX)',   nilai: yuranFpx + yuranLama, color: 'text-emerald-600', iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+    { label: 'Yuran ahli',    nilai: yuranFpx + yuranLama + getVal('YURAN_CHIP'), color: 'text-emerald-600', iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
     { label: 'Kedai/Merch',   nilai: getVal('KEDAI'),       color: 'text-blue-600',    iconBg: 'bg-blue-50',    iconColor: 'text-blue-600',    icon: 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z' },
     { label: 'Perbelanjaan',  nilai: kewangan.value.jumlah_keluar, color: 'text-rose-500', iconBg: 'bg-rose-50', iconColor: 'text-rose-500', icon: 'M17 13l-5 5m0 0l-5-5m5 5V6' },
   ];

@@ -19,7 +19,7 @@
                 <p class="text-gray-400 text-xs font-mono mt-0.5">{{ ahliBase?.no_kp }}</p>
               </div>
             </div>
-            <button @click="$emit('edit', ahliLengkap)" class="flex items-center gap-2 text-sm font-bold bg-[#0F4C3A] hover:bg-[#155d47] text-white px-4 py-2 rounded-xl transition-colors shadow-sm">
+            <button :disabled="loading || menjana" @click="$emit('edit', ahliLengkap)" class="flex items-center gap-2 text-sm font-bold bg-[#0F4C3A] hover:bg-[#155d47] text-white px-4 py-2 rounded-xl transition-colors shadow-sm">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
               Edit Profil
             </button>
@@ -61,8 +61,12 @@
                       {{ ahliLengkap?.jawatan_kelab }}
                     </span>
                     <span class="text-xs font-bold text-gray-500 bg-gray-100 border border-gray-200 px-2.5 py-0.5 rounded-full font-mono">
-                      {{ ahliLengkap?.no_ahli || 'BELUM JANA' }}
+                      {{ noAhli || 'BELUM JANA' }}
                     </span>
+                    <button v-if="bolehJana" type="button" :disabled="menjana" @click="janaNoAhli"
+                      class="rounded-lg bg-emerald-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-900 disabled:opacity-60">
+                      {{ menjana ? 'Menjana…' : 'Jana No. Ahli' }}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -386,12 +390,42 @@ import { ref, computed, watch } from 'vue';
 import api from '../../services/api';
 import { headerResitHTML, footerResitHTML } from '../../config/kelab';
 
+import { useAuthStore } from '../../stores/auth';
+import { useAdminConfirm } from '../../composables/useAdminConfirm';
+import { useToast } from '../../composables/useToast';
+
 const props = defineProps({ show: Boolean, ahliBase: Object });
-const emit = defineEmits(['close', 'edit']);
+const emit = defineEmits(['close', 'edit', 'nombor-dijana']);
 const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:5002/api').replace('/api', '');
 
 const loading = ref(false);
 const ahliLengkap = ref(null);
+const auth = useAuthStore();
+const confirmAdmin = useAdminConfirm();
+const toast = useToast();
+const menjana = ref(false);
+const noAhli = computed(() => String(ahliLengkap.value?.no_ahli ?? '').trim());
+const bolehJana = computed(() => !noAhli.value && ahliLengkap.value?.no_kp &&
+  ahliLengkap.value.no_kp === props.ahliBase?.no_kp && ['Admin', 'Super Admin'].includes(auth.user?.role));
+
+async function janaNoAhli() {
+  if (!bolehJana.value || menjana.value) return;
+  const ahli = ahliLengkap.value;
+  menjana.value = true;
+  try {
+    const sah = await confirmAdmin(`Jana nombor ahli untuk ${ahli.nama_pegawai}? Status bayaran yuran akan kekal.`, 'Jana nombor');
+    if (!sah || !props.show || ahliLengkap.value !== ahli) return;
+    const { data } = await api.post('/admin/jana-no-ahli', { no_kp: ahli.no_kp });
+    if (!data.success || !data.no_ahli) return toast.ralat(data.message || 'Nombor ahli gagal dijana.');
+    if (ahliLengkap.value?.no_kp === ahli.no_kp) ahliLengkap.value.no_ahli = data.no_ahli;
+    emit('nombor-dijana', { no_kp: ahli.no_kp, no_ahli: data.no_ahli });
+    toast.sukses(data.dijana ? `Nombor ahli ${data.no_ahli} berjaya dijana.` : `Nombor ahli sedia ada ialah ${data.no_ahli}.`);
+  } catch (error) {
+    toast.ralat(error.response?.data?.message || 'Nombor ahli gagal dijana.');
+  } finally {
+    menjana.value = false;
+  }
+}
 const tab = ref('kewangan');
 const rekodTransaksi = ref([]);
 const rekodBantuan = ref([]);
@@ -437,8 +471,10 @@ const kiraUmur = (ic) => {
   return (new Date().getFullYear() - year) + ' thn';
 };
 
-watch(() => props.show, async (newVal) => {
-  if (newVal && props.ahliBase?.no_kp) {
+watch(() => props.show && props.ahliBase?.no_kp, async (kp, _, onCleanup) => {
+  if (kp) {
+    let aktif = true;
+    onCleanup(() => { aktif = false; });
     loading.value = true;
     tab.value = 'kewangan';
     ahliLengkap.value = { ...props.ahliBase };
@@ -450,29 +486,34 @@ watch(() => props.show, async (newVal) => {
     rekodResitBA.value = [];
 
     try {
-      const resProfil = await api.get(`/admin/profil-ahli/${props.ahliBase.no_kp}`);
+      const resProfil = await api.get(`/admin/profil-ahli/${kp}`);
+      if (!aktif) return;
       if (resProfil.data?.success) ahliLengkap.value = resProfil.data.data;
 
       const resResit = await api.get('/admin/sejarah-bayaran');
+      if (!aktif) return;
       if (resResit.data?.success) {
-        const semuaTx = resResit.data.data.filter(t => t.no_kp === props.ahliBase.no_kp);
+        const semuaTx = resResit.data.data.filter(t => t.no_kp === kp);
         rekodTransaksi.value = semuaTx;
         jumlahSumbangan.value = semuaTx.filter(t => t.status === 'BERJAYA').reduce((sum, t) => sum + parseFloat(t.amaun), 0);
         tuntutBajuPercuma.value = semuaTx.some(t => parseFloat(t.amaun) === 0 && t.keterangan.toLowerCase().includes('kedai'));
       }
 
       const resKebajikan = await api.get('/admin/kebajikan');
+      if (!aktif) return;
       if (resKebajikan.data?.success) {
-        rekodBantuan.value = resKebajikan.data.data.filter(b => b.no_kp === props.ahliBase.no_kp);
+        rekodBantuan.value = resKebajikan.data.data.filter(b => b.no_kp === kp);
       }
 
       try {
-        const resAcara = await api.get(`/admin/acara-ahli/${props.ahliBase.no_kp}`);
+        const resAcara = await api.get(`/admin/acara-ahli/${kp}`);
+        if (!aktif) return;
         if (resAcara.data?.success) rekodAcara.value = resAcara.data.data;
       } catch (e) {}
 
       try {
-        const resBA = await api.get('/admin/resit-biro-angkasa', { params: { no_kp: props.ahliBase.no_kp } });
+        const resBA = await api.get('/admin/resit-biro-angkasa', { params: { no_kp: kp } });
+        if (!aktif) return;
         if (resBA.data?.success) {
           rekodResitBA.value = resBA.data.data;
           filterTahunBA.value = new Date().getFullYear().toString();
@@ -482,7 +523,7 @@ watch(() => props.show, async (newVal) => {
     } catch (e) {
       console.error('Gagal muat profil 360', e);
     } finally {
-      loading.value = false;
+      if (aktif) loading.value = false;
     }
   }
 });

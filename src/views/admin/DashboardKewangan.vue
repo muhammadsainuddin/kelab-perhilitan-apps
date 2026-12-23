@@ -225,6 +225,7 @@
               </td>
               <td class="px-4 py-2.5 hidden sm:table-cell">
                 <span class="text-[10px] bg-gray-100 text-gray-700 border border-gray-200 px-2 py-0.5 rounded font-semibold">{{ labelKat(tx.kategori) }}</span>
+                <p v-if="tx.tahun_yuran" class="mt-1 text-[10px] font-semibold text-emerald-800">{{ labelTempoh(tx) }}</p>
               </td>
               <td class="px-4 py-2.5 hidden md:table-cell">
                 <span v-if="tx.nama_acara_khas"
@@ -1334,6 +1335,7 @@
                   <input v-else v-model="formEdit.penerima_bayaran" type="text"
                     placeholder="Nama pembayar (kosongkan jika kolektif)"
                     class="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#0F4C3A]"/>
+                  <TempohYuran v-if="editMasukDariAhli && formEdit.kategori === 'YURAN'" v-model="formEdit.tempoh" />
                 </template>
                 <input v-else v-model="formEdit.penerima_bayaran" type="text"
                   placeholder="Nama individu atau syarikat"
@@ -2099,6 +2101,8 @@
 </template>
 
 <script setup>
+import TempohYuran from '../../components/kewangan/TempohYuran.vue';
+import { labelTempoh, tempohAsal, sertakanTempoh } from '../../utils/tempohYuran';
 import { useAdminConfirm } from '../../composables/useAdminConfirm';
 const confirmAdmin = useAdminConfirm();
 import { ref, computed, onMounted, nextTick, watch } from 'vue';
@@ -2119,6 +2123,7 @@ const bolehUrusTuntutan = computed(() => ['Admin', 'Super Admin'].includes(authS
 // Kategori kewangan dari API
 const senaraiKategoriKewangan = ref([]);
 const LABEL_KATEGORI_FALLBACK = {
+  YURAN_CHIP: 'Yuran Kelab (CHIP)', KOS_OPERASI_CHIP: 'Kos Operasi (CHIP)',
   YURAN: 'Yuran Keahlian', YURAN_FPX: 'Yuran Kelab (FPX)',
   KEDAI: 'Jualan Kedai', ACARA: 'Bayaran Penyertaan Acara',
   SUMBANGAN_AHLI: 'Sumbangan Ahli', KUTIPAN_PENAJAAN: 'Kutipan Penajaan (Makswip)', KEBAJIKAN: 'Bantuan Kebajikan Ahli',
@@ -2750,6 +2755,7 @@ const bukaEdit = (tx) => {
     : new Date().toISOString().split('T')[0];
   formEdit.value = {
     jenis_aliran:     tx.jenis_aliran,
+    tempoh:           tempohAsal(tx),
     kategori:         tx.kategori,
     amaun:            tx.amaun,
     nota:             tx.nota || '',
@@ -2809,6 +2815,9 @@ const simpanEdit = async () => {
   if (!formEdit.value.kategori || !formEdit.value.amaun || parseFloat(formEdit.value.amaun) <= 0) {
     toast.amaran('Sila isi kategori dan amaun yang sah.'); return;
   }
+  const yuran = formEdit.value.jenis_aliran === 'MASUK' && editMasukDariAhli.value && formEdit.value.kategori === 'YURAN';
+  if (yuran && !formEdit.value.no_kp_pihak) return toast.amaran('Sila pilih ahli yang membuat bayaran.');
+  if (yuran && !labelTempoh(formEdit.value.tempoh)) return toast.amaran('Masukkan tahun mula yang sah.');
   const jenis = formEdit.value.jenis_aliran === 'MASUK' ? 'DEBIT' : 'KREDIT';
   const sahkan = await confirmAdmin(
     `Sahkan kemaskini rekod ini?\n\n` +
@@ -2823,6 +2832,7 @@ const simpanEdit = async () => {
   try {
     const fd = new FormData();
     fd.append('jenis_aliran',     formEdit.value.jenis_aliran);
+    if (yuran) sertakanTempoh(fd, formEdit.value);
     fd.append('kategori',         formEdit.value.kategori);
     fd.append('amaun',            formEdit.value.amaun);
     fd.append('nota',             formEdit.value.nota || '');
@@ -2836,7 +2846,7 @@ const simpanEdit = async () => {
 
     const { data } = await api.put(`/admin/kewangan/transaksi/${editingId.value}`, fd);
     if (data.success) {
-      toast.sukses('Rekod berjaya dikemaskini.');
+      toast.sukses(data.message || 'Rekod berjaya dikemas kini.');
       failEditBaru.value.forEach(e => e.preview && URL.revokeObjectURL(e.preview));
       api.get(`/admin/kewangan/transaksi/${editingId.value}/log`)
         .then(r => { logEdit.value = r.data.data || []; }).catch(() => {});

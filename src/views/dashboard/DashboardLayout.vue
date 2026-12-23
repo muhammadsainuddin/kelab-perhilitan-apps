@@ -56,7 +56,7 @@
         <div>
           <p class="text-[11px] font-black" style="color: #9A3412;">ToyyibPay Ditutup</p>
           <p class="text-[10px] font-medium mt-0.5 leading-relaxed" style="color: #C2410C;">
-            Pembayaran FPX tidak tersedia buat sementara waktu. Sila cuba semula kemudian atau gunakan kaedah bayaran lain.
+            Sila semak kaedah bayaran yang tersedia di halaman Yuran.
           </p>
         </div>
       </div>

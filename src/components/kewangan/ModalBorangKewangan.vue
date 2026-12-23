@@ -117,9 +117,11 @@
                       <input v-else v-model="form.penerima_bayaran" type="text"
                         placeholder="Nama pembayar (kosongkan jika kolektif)"
                         class="field-input" />
-                      <p v-if="form.kategori === 'YURAN'" class="mt-2 text-[11px] text-emerald-800">{{ form.masuk_dari_ahli ? 'Status yuran ahli yang dipilih dikemas kini secara automatik selepas bayaran disimpan. Tahun yuran mengikut tahun tarikh transaksi.' : 'Kutipan kolektif tidak dipaut kepada individu. Pilih Ahli Kelab untuk mengemas kini status yuran seseorang ahli.' }}</p>
+                      <p v-if="form.kategori === 'YURAN' && !form.masuk_dari_ahli" class="mt-2 text-[11px] text-emerald-800">Kutipan kolektif tidak mengubah status ahli. Pilih Ahli Kelab untuk bayaran individu.</p>
                     </div>
                   </div>
+
+                  <TempohYuran v-if="form.kategori === 'YURAN' && form.masuk_dari_ahli" v-model="form.tempoh" />
 
                   <!-- Sempena -->
                   <div>
@@ -363,6 +365,8 @@
 </template>
 
 <script setup>
+import TempohYuran from './TempohYuran.vue';
+import { labelTempoh, tempohAsal, sertakanTempoh } from '../../utils/tempohYuran';
 import { ref, watch, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import { useAuthStore } from '../../stores/auth';
@@ -434,6 +438,7 @@ const kategoriMasuk = computed(() =>
 );
 
 const LABEL_KATEGORI_FALLBACK = {
+  YURAN_CHIP: 'Yuran Kelab (CHIP)', KOS_OPERASI_CHIP: 'Kos Operasi (CHIP)',
   YURAN: 'Yuran Keahlian', YURAN_FPX: 'Yuran Kelab (FPX)',
   KEDAI: 'Jualan Kedai', ACARA: 'Bayaran Penyertaan Acara',
   SUMBANGAN_AHLI: 'Sumbangan Ahli', KEBAJIKAN: 'Bantuan Kebajikan Ahli',
@@ -453,6 +458,7 @@ const todayStr = () => new Date().toISOString().split('T')[0];
 const formAsal = (jenis) => ({
   amaun: '',
   tarikh: todayStr(),
+  tempoh: tempohAsal(),
   kategori: jenis === 'masuk' ? 'YURAN' : 'KEBAJIKAN',
   rujukan: '',
   nota: '',
@@ -569,6 +575,7 @@ const simpan = async () => {
   if (!amaun || amaun <= 0) { toast.amaran('Sila masukkan amaun yang sah.'); return; }
 
   if (jenisAktif.value === 'masuk') {
+    if (form.value.kategori === 'YURAN' && form.value.masuk_dari_ahli && !labelTempoh(form.value.tempoh)) return toast.amaran('Masukkan tahun mula yang sah.');
     if (form.value.masuk_dari_ahli && !form.value.no_kp_pihak) {
       toast.amaran('Sila pilih ahli yang membuat bayaran.'); return;
     }
@@ -607,6 +614,7 @@ const simpan = async () => {
       const fd = new FormData();
       fd.append('jenis',    jenisAktif.value === 'masuk' ? 'MASUK' : 'KELUAR');
       fd.append('kategori', form.value.kategori);
+      if (jenisAktif.value === 'masuk' && form.value.masuk_dari_ahli) sertakanTempoh(fd, form.value);
       fd.append('amaun',    form.value.amaun);
       if (form.value.rujukan)          fd.append('rujukan',          form.value.rujukan);
       if (form.value.nota)             fd.append('nota',             form.value.nota);

@@ -53,60 +53,51 @@
         <div class="pt-4" style="border-top: 1px solid rgba(255,255,255,0.08);">
           <p v-if="!profil.yuran_tertunggak" class="text-[11px] font-medium leading-relaxed"
             style="color: rgba(149,213,178,0.7);">
-            Keahlian anda aktif. Akses penuh bagi modul bantuan kebajikan dan pendaftaran acara dibuka sehingga
-            <strong class="text-white font-black">akhir {{ namaBulan[bulanDibayar - 1] }} {{ tahunSemasa }}</strong>.
+            Keahlian anda aktif untuk {{ namaBulan[bulanSemasa - 1] }} {{ tahunSemasa }}.
           </p>
           <p v-else class="text-[11px] font-medium leading-relaxed" style="color: rgba(252,165,165,0.7);">
             Pendaftaran acara dan permohonan bantuan disekat sehingga yuran bulan semasa dijelaskan.
           </p>
+          <p v-if="bulanSelesai.length" class="mt-2 text-[11px] text-white">
+            Bulan berbayar {{ tahunSemasa }} · {{ labelBulan(bulanSelesai) }}
+          </p>
         </div>
       </div>
     </div>
 
-    <!-- PENDING TX BANNER -->
-    <div v-if="hasPendingTx"
-      class="rounded-[20px] p-4"
-      style="background: #FFFBEB; border: 1px solid rgba(245,158,11,0.3);">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-          style="background: rgba(245,158,11,0.15);">
-          <svg v-if="!bolehCubaSemula" class="w-5 h-5 text-amber-500 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-          <svg v-else class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
-          </svg>
-        </div>
-        <div class="flex-1">
-          <p class="text-[11px] font-black uppercase tracking-wide" style="color: #92400e;">
-            {{ bolehCubaSemula ? 'Bayaran Tidak Diselesaikan' : 'Semakan Bank Sedang Berjalan' }}
-          </p>
-          <p v-if="!bolehCubaSemula" class="text-[10px] font-medium mt-0.5 leading-relaxed" style="color: rgba(146,64,14,0.75);">
-            Sistem menunggu pengesahan FPX. Cuba semula dalam
-            <strong style="color: #92400e;">{{ labelCountdown }}</strong>.
-          </p>
-          <p v-else class="text-[10px] font-medium mt-0.5 leading-relaxed" style="color: rgba(146,64,14,0.75);">
-            Pembayaran sebelum tidak diselesaikan. Klik butang di bawah untuk cuba semula.
-          </p>
-        </div>
+    <section v-if="manual.length" class="rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-800">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-sm font-bold">Resit pindahan manual</h2>
+        <button type="button" class="p-1 font-bold text-emerald-800 underline" @click="muatSemula">Semak status</button>
       </div>
-
-      <!-- Butang Cuba Semula — muncul selepas 15 minit -->
-      <button v-if="bolehCubaSemula" @click="bayarYuran" :disabled="isProcessing || !toyyibpayAktif"
-        class="w-full mt-3 py-3 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-60"
-        style="background: #92400e; color: #FEF3C7;">
-        <span v-if="isProcessing" class="animate-pulse">Menghubungi Bank...</span>
-        <template v-else>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
-          </svg>
-          <span>{{ toyyibpayAktif ? `Cuba Bayar Semula (${pendingTx.tempoh_bulan ?? 12} bulan)` : 'ToyyibPay Ditutup' }}</span>
-        </template>
-      </button>
+      <div v-for="r in manual" :key="r.id" class="mt-3 border-t pt-3 leading-relaxed" role="status">
+        <strong :class="r.status === 'DITOLAK' ? 'text-rose-700' : r.status === 'LULUS' ? 'text-emerald-800' : 'text-amber-800'">
+          {{ r.status === 'DITOLAK' ? 'Ditolak' : r.status === 'LULUS' ? 'Diluluskan' : 'Menunggu semakan AJK' }}
+        </strong>
+        <p>{{ labelTempoh(r) }} · RM {{ Number(r.amaun).toFixed(2) }}</p>
+        <p class="break-all text-slate-600">{{ r.tarikh }} · {{ r.rujukan }}</p>
+        <p v-if="r.status === 'MENUNGGU'" class="mt-1">Kemas kini yuran mengambil masa sehingga AJK meluluskan resit. Jangan bayar lagi.</p>
+        <p v-if="r.status === 'DITOLAK'" class="mt-1 break-words text-rose-800">{{ r.sebab }}</p>
+      </div>
+    </section>
+    <div v-if="hasPendingTx && !menungguManual" class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950" role="status">
+      <p class="text-sm font-bold">{{ pautanAktif ? 'Bil ' + namaGerbang + ' masih aktif' : 'Semakan bil ' + namaGerbang }}</p>
+      <p class="mt-1 text-xs leading-relaxed">{{ pendingTx.keterangan }} · RM {{ Number(pendingTx.amaun).toFixed(2) }}</p>
+      <p class="mt-2 text-xs">{{ mesejBil || 'Menyemak status bil…' }}</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button type="button" :disabled="menyemak" @click="semakBil" class="rounded-xl border border-amber-400 px-3 py-2 text-xs font-bold disabled:opacity-60">
+          {{ menyemak ? 'Menyemak…' : 'Semak status bil' }}
+        </button>
+        <a v-if="pautanAktif && gerbangAktif && !menyemak && !paparManual" :href="pautanAktif"
+          class="rounded-xl bg-amber-900 px-3 py-2 text-xs font-bold text-white">Teruskan bayaran</a>
+      </div>
+      <button v-if="bolehManual && !bukaManual && pilihanBulan.length" type="button" @click="bukaManual = true"
+        class="mt-3 text-xs font-bold underline">Lihat pindahan manual</button>
     </div>
+    <p v-else-if="sejarahSiap && !menungguManual && !paparManual && sejarahBayaran[0]?.status === 'GAGAL' && sejarahBayaran[0]?.status_bil === 'TIDAK_AKTIF' && pilihanBulan.length"
+      class="rounded-xl bg-slate-100 p-3 text-xs text-slate-700">Bayaran gagal kerana bil terdahulu tidak aktif. Pilih tempoh yuran untuk menjana bil baharu.</p>
 
-    <!-- INVOICE CARD -->
-    <div v-if="profil.no_kp && pilihanBulan.length && !hasPendingTx"
+    <div v-if="sejarahSiap && profil.no_kp && pilihanBulan.length && !menungguManual && (!hasPendingTx || (bolehManual && paparManual))"
       class="rounded-3xl overflow-hidden bg-white"
       style="border: 1px solid #F1F5F9; box-shadow: 0 2px 16px rgba(15,23,42,0.06);">
       <div class="px-5 py-4 flex items-center justify-between" style="border-bottom: 1px solid #F1F5F9; background: #F8FAFC;">
@@ -122,23 +113,24 @@
 
       <div class="p-5 space-y-3">
         <div class="space-y-2.5">
-          <fieldset :disabled="isProcessing">
-            <legend class="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-600">Tempoh bayaran FPX</legend>
-            <div class="grid grid-flow-col auto-cols-fr gap-2">
+          <fieldset :disabled="isProcessing || hantarResit">
+            <legend class="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-600">Tempoh bayaran yuran</legend>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <label v-for="bulan in pilihanBulan" :key="bulan" class="cursor-pointer">
                 <input type="radio" name="tempoh" class="peer sr-only" v-model="tempohBulan" :value="bulan" />
                 <span class="block rounded-xl border border-slate-200 py-3 text-center text-[11px] font-bold text-slate-600 peer-checked:bg-[#081C15] peer-checked:text-[#95D5B2] peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">
                   {{ bulan }} bulan
+                  <span class="mt-1 block px-1 text-[10px] font-medium">{{ labelBulan(julatBil(bulan)) }}</span>
                 </span>
               </label>
             </div>
           </fieldset>
           <p class="text-[11px] font-semibold text-slate-600" aria-live="polite">
             {{ bulanDibayar }} daripada 12 bulan dibayar. Bayaran ini meliputi
-            <strong>{{ namaBulan[bulanDibayar] }} – {{ namaBulan[bulanDibayar + tempohBulan - 1] }} {{ tahunSemasa }}</strong>.
+            <strong>{{ labelBulan(bulanBil) }} {{ tahunSemasa }}</strong>.
           </p>
-          <p v-if="bulanDibayar + tempohBulan < bulanSemasa" class="text-[11px] font-semibold text-amber-800">
-            Selepas bayaran ini, yuran masih tertunggak sehingga {{ namaBulan[bulanSemasa - 1] }}.
+          <p v-if="!bulanSelesai.includes(bulanSemasa) && !bulanBil.includes(bulanSemasa)" class="text-[11px] font-semibold text-amber-800">
+            Bayaran ini belum meliputi bulan {{ namaBulan[bulanSemasa - 1] }}.
           </p>
           <div class="flex justify-between items-center">
             <span class="text-[10px] font-bold uppercase tracking-wide" style="color: #94a3b8;">Kadar Bulanan</span>
@@ -151,21 +143,36 @@
           <span class="text-[24px] font-black leading-none font-mono" style="color: #0F172A;">RM {{ jumlahPerluBayar.toFixed(2) }}</span>
         </div>
 
-        <button @click="bayarYuran" :disabled="isProcessing || jumlahPerluBayar <= 0 || !toyyibpayAktif"
-          class="w-full py-4 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2.5 transition-all active:scale-[0.98] disabled:opacity-60"
-          style="background: #081C15; color: #95D5B2;">
-          <span v-if="isProcessing" class="animate-pulse">Menghubungi Bank...</span>
-          <template v-else>
-            <span>{{ toyyibpayAktif ? 'Bayar via ToyyibPay' : 'ToyyibPay Ditutup' }}</span>
-            <span class="flex items-center px-2 py-0.5 rounded shadow-sm" style="background: white;">
-              <span class="font-black italic text-[9px] text-rose-600">F</span>
-              <span class="font-black italic text-[9px] text-blue-800">P</span>
-              <span class="font-black italic text-[9px] text-amber-500">X</span>
-            </span>
-          </template>
+        <p class="text-xs font-bold text-slate-800">Kaedah pembayaran</p>
+        <template v-if="!hasPendingTx && !paparManual">
+          <button v-for="cara in kaedahOnline" :key="cara.kod" type="button" @click="bayarYuran(cara.kod)"
+            :disabled="isProcessing || jumlahPerluBayar <= 0" class="flex w-full items-center justify-between rounded-xl px-4 py-3.5 text-xs font-bold text-white disabled:opacity-60"
+            :class="cara.kod === 'CHIP' ? 'bg-indigo-800' : 'bg-emerald-950'">
+            <span>{{ sedangJana === cara.kod ? 'Menjana bil…' : 'Bayar melalui ' + cara.nama }}</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <p v-if="!kaedahOnline.length && !manualAktif" class="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+            Semua kaedah bayaran yuran ditutup buat sementara waktu. Hubungi AJK untuk bantuan.
+          </p>
+        </template>
+        <button v-if="bolehManual && (kaedahOnline.length || hasPendingTx)" type="button"
+          :disabled="isProcessing || hantarResit" :aria-expanded="paparManual"
+          class="w-full rounded-xl border border-emerald-800 px-4 py-3 text-xs font-bold text-emerald-900" @click="bukaManual = !bukaManual">
+          {{ bukaManual ? 'Kembali ke bayaran dalam talian' : 'Pindahan manual · Maybank' }}
         </button>
+        <PindahanYuran v-if="paparManual" :ada-bil="hasPendingTx"
+          :tempoh="{ tahun_yuran: profil.tahun_yuran, bulan_yuran: bulanMula, tempoh_bulan: tempohBulan }"
+          :amaun="jumlahPerluBayar" @dihantar="selepasHantar" @sibuk="hantarResit = $event" />
       </div>
     </div>
+
+    <p v-if="sejarahSiap && profil.no_kp && !hasPendingTx && !pilihanBulan.length && bulanDibayar < 12"
+      class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+      Sebahagian suku tahun sudah dibayar. Hubungi bendahari untuk menjelaskan baki bulan tanpa bayaran berganda.
+    </p>
+    <p v-if="ralatSejarah" role="alert" class="rounded-xl bg-rose-50 p-4 text-xs text-rose-800">
+      Sejarah bayaran belum dapat disahkan. <button type="button" @click="muatSemula" class="font-bold underline">Cuba lagi</button>
+    </p>
 
     <!-- RESIT BIRO ANGKASA -->
     <div v-if="profil.pilihan_potongan === 'Potongan Biro angkasa'"
@@ -300,8 +307,8 @@
     <div v-if="profil.pilihan_potongan !== 'Potongan Biro angkasa'"
       class="rounded-[20px] overflow-hidden bg-white" style="border: 1px solid #F1F5F9; box-shadow: 0 1px 8px rgba(15,23,42,0.04);">
       <div class="flex items-center justify-between px-5 py-4" style="border-bottom: 1px solid #F1F5F9;">
-        <p class="text-[9px] font-black uppercase tracking-[0.18em]" style="color: #94a3b8;">Sejarah Transaksi FPX</p>
-        <button @click="fetchSejarah"
+        <p class="text-[9px] font-black uppercase tracking-[0.18em]" style="color: #94a3b8;">Sejarah Bayaran Dalam Talian</p>
+        <button @click="muatSemula"
           class="text-[9px] font-black uppercase tracking-wide transition-all active:scale-95"
           style="color: #52B788;">
           Muat Semula
@@ -329,7 +336,7 @@
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-[11px] font-black uppercase truncate" style="color: #0F172A;">{{ tx.keterangan }}</p>
-            <p class="text-[9px] font-mono mt-0.5" style="color: #94a3b8;">{{ tx.billCode }} · {{ tx.tarikh }}</p>
+            <p class="break-all text-[9px] font-mono mt-0.5" style="color: #64748b;">{{ tx.gerbang === 'CHIP' ? 'CHIP' : 'ToyyibPay' }} · {{ tx.billCode }} · {{ tx.tarikh }}</p>
           </div>
           <div class="text-right shrink-0 flex items-center gap-2">
             <div>
@@ -437,6 +444,8 @@
 </template>
 
 <script setup>
+import PindahanYuran from '../../components/kewangan/PindahanYuran.vue';
+import { labelBulan, namaBulan, labelTempoh } from '../../utils/tempohYuran';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Capacitor } from '@capacitor/core';
 import api from '../../services/api';
@@ -463,30 +472,28 @@ const isProcessing   = ref(false);
 const tarikhMalaysia = new Date(Date.now() + 8 * 60 * 60 * 1000);
 const tahunSemasa = tarikhMalaysia.getUTCFullYear();
 const bulanSemasa = tarikhMalaysia.getUTCMonth() + 1;
-const namaBulan = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
 let autoPollInterval = null;
-let jamCountdown     = null;
-const waktuSekarang  = ref(Date.now());
 const toyyibpayAktif = computed(() => settingsStore.modulAktif('toyyibpay_enabled'));
-
+const manual = ref([]);
+const menungguManual = computed(() => manual.value.some(r => r.status === 'MENUNGGU'));
+const bukaManual = ref(false), hantarResit = ref(false), sedangJana = ref('');
+const manualAktif = computed(() => settingsStore.modulAktif('manual_enabled'));
+const chipAktif = computed(() => settingsStore.modulAktif('chip_enabled'));
+const kaedahOnline = computed(() => [
+  ...(toyyibpayAktif.value ? [{ kod: 'TOYYIBPAY', nama: 'ToyyibPay' }] : []),
+  ...(chipAktif.value ? [{ kod: 'CHIP', nama: 'CHIP' }] : []),
+]);
 const pendingTx = computed(() => sejarahBayaran.value.find(tx => tx.status === 'PENDING'));
-
-const saatLagiHinggaBolehCuba = computed(() => {
-  if (!pendingTx.value?.tarikh_cipta) return 0;
-  const cipta = new Date(pendingTx.value.tarikh_cipta).getTime();
-  const berlalu = Math.floor((waktuSekarang.value - cipta) / 1000);
-  return Math.max(0, 15 * 60 - berlalu);
-});
-
-const bolehCubaSemula = computed(() => saatLagiHinggaBolehCuba.value === 0);
-
-const labelCountdown = computed(() => {
-  const s = saatLagiHinggaBolehCuba.value;
-  const m = Math.floor(s / 60);
-  const saat = s % 60;
-  if (m > 0) return `${m} minit ${String(saat).padStart(2,'0')} saat`;
-  return `${saat} saat`;
-});
+const namaGerbang = computed(() => pendingTx.value?.gerbang === 'CHIP' ? 'CHIP' : 'ToyyibPay');
+const gerbangAktif = computed(() => pendingTx.value?.gerbang === 'CHIP' ? chipAktif.value : toyyibpayAktif.value);
+const bolehManual = computed(() => manualAktif.value && !sejarahBayaran.value.some(t => t.status === 'PENDING' && t.status_bil === 'DIPROSES'));
+const paparManual = computed(() => bolehManual.value && (bukaManual.value || (!pendingTx.value && !kaedahOnline.value.length)));
+const mesejBil = ref('');
+const pautanAktif = ref('');
+const menyemak = ref(false);
+const sejarahSiap = ref(false);
+const ralatSejarah = ref(false);
+let ditutup = false;
 
 // ── Resit Biro Angkasa ──
 const senaraiResitBA   = ref([]);
@@ -652,8 +659,12 @@ const kadarYuranBulanan = computed(() => {
 });
 
 const bulanDibayar = computed(() => Math.min(12, Number(profil.value.bulan_yuran_dibayar ?? (profil.value.yuran_tertunggak ? 0 : 12))));
-const pilihanBulan = computed(() => [3, 6, 9, 12].filter(bulan => bulan + bulanDibayar.value <= 12));
-const tempohBulan = ref(12);
+const pilihanBulan = computed(() => (profil.value.pilihan_fpx || []).map(p => p.tempoh_bulan));
+const tempohBulan = ref(0);
+const bulanSelesai = computed(() => profil.value.bulan_yuran ?? []);
+const bulanMula = computed(() => profil.value.pilihan_fpx?.[0]?.bulan_mula);
+const julatBil = n => Array.from({ length: n }, (_, i) => bulanMula.value + i);
+const bulanBil = computed(() => julatBil(tempohBulan.value));
 const jumlahPerluBayar = computed(() => Math.round(kadarYuranBulanan.value * 100) * tempohBulan.value / 100);
 const hasPendingTx = computed(() => sejarahBayaran.value.some(tx => tx.status === 'PENDING'));
 
@@ -661,74 +672,100 @@ const fetchProfil = async () => {
   try {
     const res = await api.get('/user/profil');
     profil.value = res.data.data;
-    tempohBulan.value = pilihanBulan.value.at(-1) ?? 0;
-  } catch (e) { console.error(e); }
+    if (!pilihanBulan.value.includes(tempohBulan.value)) tempohBulan.value = pilihanBulan.value[0] ?? 0;
+  } catch {
+    profil.value = {};
+    toast.ralat('Profil dan tempoh yuran belum dapat disahkan. Muat semula halaman.');
+  }
 };
 
 const fetchSejarah = async () => {
+  ralatSejarah.value = false;
   try {
     const res = await api.get('/bayaran/sejarah-yuran');
+    if (ditutup) return;
     sejarahBayaran.value = res.data.data || [];
-    if (hasPendingTx.value) {
-      mulakanAutoPolling();
-      mulakanJamCountdown();
-    } else {
-      hentikanAutoPolling();
-      hentikanJamCountdown();
-    }
-  } catch (e) { console.error(e); }
-};
-
-const mulakanAutoPolling = () => {
-  if (autoPollInterval) return;
-  autoPollInterval = setInterval(async () => {
-    const tx = sejarahBayaran.value.find(t => t.status === 'PENDING');
-    if (!tx) { hentikanAutoPolling(); return; }
-    try {
-      const res = await api.get(`/bayaran/semak-status/${tx.billCode}`);
-      if (res.data.status === 'BERJAYA' || res.data.status === 'GAGAL' || res.data.status === 'DIBATALKAN') {
-        hentikanAutoPolling();
-        await fetchSejarah();
-        await fetchProfil();
-      }
-    } catch (e) {}
-  }, 10000);
-};
-
-const hentikanAutoPolling = () => {
-  if (autoPollInterval) { clearInterval(autoPollInterval); autoPollInterval = null; }
-};
-
-const mulakanJamCountdown = () => {
-  if (jamCountdown) return;
-  jamCountdown = setInterval(() => { waktuSekarang.value = Date.now(); }, 1000);
-};
-
-const hentikanJamCountdown = () => {
-  if (jamCountdown) { clearInterval(jamCountdown); jamCountdown = null; }
-};
-
-const bayarYuran = async () => {
-  if (!toyyibpayAktif.value) {
-    toast.amaran('ToyyibPay ditutup sementara. Sila cuba semula kemudian.');
-    return;
+    manual.value = res.data.manual || [];
+    sejarahSiap.value = true;
+    pautanAktif.value = '';
+    mesejBil.value = '';
+    if (hasPendingTx.value && !menungguManual.value) {
+      if (!autoPollInterval) autoPollInterval = setInterval(semakBil, 30000);
+      if (!menyemak.value) await semakBil();
+    } else hentikanAutoPolling();
+  } catch {
+    ralatSejarah.value = true;
+    sejarahSiap.value = false;
   }
+};
+
+async function semakBil() {
+  const tx = pendingTx.value;
+  if (!tx || menyemak.value || menungguManual.value || ditutup) return;
+  menyemak.value = true;
+  pautanAktif.value = '';
+  try {
+    const { data } = await api.get(`/bayaran/semak-status/${encodeURIComponent(tx.billCode)}`, { timeout: 16000 });
+    if (ditutup || menungguManual.value || tx.billCode !== pendingTx.value?.billCode) return;
+    if (data.status_bil) tx.status_bil = data.status_bil;
+    if (data.status !== 'PENDING') {
+      hentikanAutoPolling();
+      await fetchProfil();
+      await fetchSejarah();
+    } else if (data.status_bil === 'AKTIF' && data.bill_url) {
+      pautanAktif.value = data.bill_url;
+      mesejBil.value = 'Gunakan bil sedia ada jika anda belum membayar. Jika wang telah ditolak, tunggu pengesahan bank.';
+    } else if (data.status_bil === 'AKTIF') {
+      mesejBil.value = 'Bil ini masih aktif tetapi kaedah bayaran ditutup. Semak status sebelum membuat bayaran lain.';
+    } else {
+      mesejBil.value = data.status_bil === 'DIPROSES' ? 'Bank sedang memproses bayaran.' : 'Status bil belum dapat disahkan. Cuba semak lagi.';
+    }
+  } catch {
+    mesejBil.value = namaGerbang.value + ' belum dapat mengesahkan bil. Sila semak semula.';
+  } finally { menyemak.value = false; }
+}
+
+function hentikanAutoPolling() {
+  clearInterval(autoPollInterval);
+  autoPollInterval = null;
+}
+
+async function muatSemula() {
+  await settingsStore.muatTetapan(true);
+  await fetchProfil();
+  await fetchSejarah();
+}
+async function selepasHantar() {
+  sejarahSiap.value = false;
+  bukaManual.value = false;
+  await muatSemula();
+}
+const bayarYuran = async (gerbang = 'TOYYIBPAY') => {
+  if (isProcessing.value || menungguManual.value || hasPendingTx.value || !pilihanBulan.value.includes(tempohBulan.value)) return;
+  if (paparManual.value || !kaedahOnline.value.some(c => c.kod === gerbang)) return;
+  sedangJana.value = gerbang;
   isProcessing.value = true;
   try {
     const response = await api.post('/bayaran/cipta-bil', {
-      jenis_bayaran: 'YURAN',
-      tempoh_bulan: pendingTx.value ? (pendingTx.value.tempoh_bulan ?? 12) : tempohBulan.value
-    });
+      jenis_bayaran: 'YURAN', gerbang,
+      tempoh_bulan: tempohBulan.value,
+      bulan_mula: bulanMula.value,
+      tahun_yuran: profil.value.tahun_yuran
+    }, { timeout: 25000 });
     if (response.data.success && response.data.bill_url) {
       window.location.href = response.data.bill_url;
     }
   } catch (error) {
-    toast.ralat(error.response?.data?.message || "Gagal memproses pautan ToyyibPay.");
-  } finally { isProcessing.value = false; }
+    toast.ralat(error.response?.data?.message || 'Bil belum dapat disahkan. Sila semak sejarah bayaran.');
+    await muatSemula();
+  } finally {
+    sedangJana.value = '';
+    isProcessing.value = false;
+  }
 };
 
 onMounted(async () => {
-  await settingsStore.muatTetapan();
+  await settingsStore.muatTetapan(true);
   await fetchProfil();
   if (profil.value.pilihan_potongan === 'Potongan Biro angkasa') fetchResitBA();
   fetchSejarah();
@@ -736,7 +773,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   hentikanAutoPolling();
-  hentikanJamCountdown();
+  ditutup = true;
 });
 </script>
 

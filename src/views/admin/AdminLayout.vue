@@ -311,7 +311,7 @@ const pageTitles = {
   '/admin/kedai':      { title: 'Kedai Kelab (Merch)',  sub: 'Urus inventori dan tempahan ahli' },
   '/admin/kebajikan':  { title: 'Bantuan Kebajikan',    sub: 'Semakan dan kelulusan sumbangan ahli' },
   '/admin/aktiviti':   { title: 'Acara & Sukan',        sub: 'Urus hebahan dan peserta program' },
-  '/admin/bayaran':    { title: 'Sejarah Bayaran FPX',  sub: 'Pemantauan transaksi dan resit pembayaran' },
+  '/admin/bayaran':    { title: 'Sejarah Bayaran Dalam Talian',  sub: 'Pemantauan transaksi dan resit pembayaran' },
   '/admin/profil':     { title: 'Profil Pentadbir',     sub: 'Urus maklumat peribadi dan keselamatan akaun' },
   '/admin/berhenti':   { title: 'Permohonan Berhenti',  sub: 'Semak dan proses permohonan penarikan keahlian' },
   '/admin/sumbangan':  { title: 'Kempen Sumbangan',     sub: 'Urus kempen bantuan dan rekod sumbangan ahli' },

@@ -231,7 +231,29 @@
 
     <!-- KONFIGURASI FPX -->
     <div class="space-y-3">
-      <p class="text-xs font-black uppercase tracking-widest text-gray-400 px-1">Konfigurasi Pembayaran FPX</p>
+      <p class="text-xs font-black uppercase tracking-widest text-gray-400 px-1">Kaedah pembayaran</p>
+      <section v-for="cara in kaedahYuran" :key="cara.kunci" class="flex items-start gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-xs font-black text-emerald-800">{{ cara.ikon }}</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-sm font-black text-gray-900">{{ cara.label }}</h2>
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-black"
+              :class="modulStatus(cara.kunci) ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'">
+              {{ modulStatus(cara.kunci) ? 'ON' : 'OFF' }}
+            </span>
+          </div>
+          <p class="mt-1 text-xs leading-relaxed text-gray-600">{{ cara.penerangan }}</p>
+          <p v-if="cara.kunci === 'chip_enabled' && !loading && !settingsStore.chipSedia" class="mt-2 text-xs text-amber-800">
+            Tetapkan CHIP_BRAND_ID, CHIP_SECRET_KEY dan alamat HTTPS di pelayan untuk mengaktifkan CHIP.
+          </p>
+        </div>
+        <button role="switch" type="button" :aria-label="cara.label" :aria-checked="modulStatus(cara.kunci)"
+          :disabled="loading || !!toggling || (cara.kunci === 'chip_enabled' && !settingsStore.chipSedia)"
+          @click="togolKaedah(cara)" class="flex h-7 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors disabled:opacity-50"
+          :class="modulStatus(cara.kunci) ? 'bg-[#0F4C3A]' : 'bg-gray-200'">
+          <span class="block h-5 w-5 rounded-full bg-white shadow transition-transform" :class="modulStatus(cara.kunci) ? 'translate-x-6' : 'translate-x-0'"></span>
+        </button>
+      </section>
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
         <div class="flex items-start gap-4">
           <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
@@ -270,7 +292,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
           </svg>
           <p class="text-[10px] font-semibold text-red-700 leading-relaxed">
-            ToyyibPay ditutup. Aplikasi ahli akan memaparkan makluman dan menyekat pembayaran baharu. Transaksi yang telah dimulakan masih boleh disahkan melalui callback.
+            ToyyibPay ditutup untuk bayaran baharu. Suis CHIP dan pindahan manual dikawal secara berasingan.
           </p>
         </div>
 
@@ -629,10 +651,20 @@ const togglingMaintenance = ref(false);
 const toyyibpayAktif      = computed(() => settingsStore.modulAktif('toyyibpay_enabled'));
 const togglingToyyibpay   = ref(false);
 
+const kaedahYuran = [
+  { kunci: 'manual_enabled', ikon: 'RM', label: 'Pindahan manual', penerangan: 'Bayaran yuran ke Maybank kelab. AJK menyemak resit di Pendapatan. Resit sedia ada masih boleh disemak apabila suis ditutup.' },
+  { kunci: 'chip_enabled', ikon: 'CHIP', label: 'CHIP (Chip In)', penerangan: 'Benarkan ahli membayar yuran melalui halaman pembayaran CHIP. Bil yang telah dijana masih boleh disahkan selepas suis ditutup.' },
+];
+
+async function togolKaedah(cara) {
+  if (modulStatus(cara.kunci) && !await confirmAdmin('Tutup ' + cara.label + ' untuk bayaran yuran baharu?')) return;
+  await togolModul(cara.kunci);
+}
+
 const togolToyyibpay = async () => {
   if (togglingToyyibpay.value) return;
   const nilaiBaru = toyyibpayAktif.value ? 0 : 1;
-  if (nilaiBaru === 0 && !await confirmAdmin('Tutup ToyyibPay? Semua pembayaran baharu melalui FPX akan disekat.')) return;
+  if (nilaiBaru === 0 && !await confirmAdmin('Tutup ToyyibPay? Bayaran baharu melalui ToyyibPay akan disekat.')) return;
 
   togglingToyyibpay.value = true;
   try {
@@ -928,11 +960,9 @@ const simpanTetapanAkun = async () => {
 };
 
 onMounted(async () => {
-  if (!settingsStore.dimuat) {
-    loading.value = true;
-    await settingsStore.muatTetapan();
-    loading.value = false;
-  }
+  loading.value = true;
+  await settingsStore.muatTetapan(true);
+  loading.value = false;
   muatCategoryCode();
   muatAcara();
   muatKategoriTetapan();

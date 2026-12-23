@@ -4,6 +4,7 @@ import api from '../services/api';
 
 export const useSettingsStore = defineStore('settings', () => {
     const tetapan = ref({});
+    const chipSedia = ref(false);
     const dimuat  = ref(false);
     const loading = ref(false);
 
@@ -16,6 +17,7 @@ export const useSettingsStore = defineStore('settings', () => {
             for (const item of res.data.data) {
                 map[item.kunci] = item.nilai === 1;
             }
+            chipSedia.value = res.data.chip_sedia === true;
             tetapan.value = map;
             dimuat.value  = true;
         } catch {
@@ -35,6 +37,7 @@ export const useSettingsStore = defineStore('settings', () => {
     };
 
     const modulAktif = (kunci) => {
+        if (['chip_enabled', 'manual_enabled'].includes(kunci)) return tetapan.value[kunci] === true;
         if (!dimuat.value) return true;
         return tetapan.value[kunci] !== false;
     };
@@ -44,5 +47,5 @@ export const useSettingsStore = defineStore('settings', () => {
         tetapan.value = { ...tetapan.value, [kunci]: nilai === 1 };
     };
 
-    return { tetapan, dimuat, loading, muatTetapan, modulAktif, setTetapan };
+    return { tetapan, chipSedia, dimuat, loading, muatTetapan, modulAktif, setTetapan };
 });
